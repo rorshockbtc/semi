@@ -137,7 +137,18 @@ export default function ListenPassClient() {
   const [passCode, setPassCode] = useState<string | null>(null);
   const [sharedCopied, setSharedCopied] = useState(false);
 
+  const langParam = searchParams.get('lang');
+
   useEffect(() => {
+    if (langParam === 'es' || langParam === 'fr' || langParam === 'ru' || langParam === 'en') {
+      setLang(langParam);
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, langParam);
+      } catch {
+        // Ignore storage errors
+      }
+      return;
+    }
     try {
       const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
       if (stored === 'en' || stored === 'es' || stored === 'fr' || stored === 'ru') {
@@ -146,7 +157,7 @@ export default function ListenPassClient() {
     } catch {
       // Ignore storage errors
     }
-  }, []);
+  }, [langParam]);
 
   useEffect(() => {
     if (lang === 'en') {
