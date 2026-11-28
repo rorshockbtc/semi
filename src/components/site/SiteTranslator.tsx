@@ -78,6 +78,16 @@ export default function SiteTranslator() {
   const activeNodesRef = useRef<Set<Text>>(new Set());
   const inflightRef = useRef<Set<string>>(new Set());
 
+  // Warm static UI translation bundles in the background after initial paint for 0ms language switches
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      void loadStaticUiBundle('es');
+      void loadStaticUiBundle('fr');
+      void loadStaticUiBundle('ru');
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, []);
+
   useEffect(() => {
     const restoreAll = () => {
       for (const node of activeNodesRef.current) {
