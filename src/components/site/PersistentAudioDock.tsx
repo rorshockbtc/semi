@@ -33,6 +33,7 @@ export default function PersistentAudioDock() {
     volume,
     isMuted,
     togglePlay,
+    retryTrack,
     nextTrack,
     prevTrack,
     seek,
@@ -104,7 +105,17 @@ export default function PersistentAudioDock() {
               </Link>
               <p className="font-code text-[13px] text-[var(--a-muted)] truncate">
                 {audioError ? (
-                  <span className="text-[var(--a-accent-text)] font-semibold">{audioError}</span>
+                  <span className="inline-flex items-center gap-2 text-[var(--a-accent-text)] font-semibold">
+                    <span className="truncate">{audioError}</span>
+                    <button
+                      type="button"
+                      onClick={retryTrack}
+                      data-testid="dock-retry-btn"
+                      className="shrink-0 rounded-full border border-[var(--a-accent-fill)] px-2.5 py-0.5 text-[13px] font-semibold text-[var(--a-accent-text)] hover:bg-[var(--a-accent-fill)] hover:text-white transition-colors"
+                    >
+                      Retry
+                    </button>
+                  </span>
                 ) : isBuffering && isPlaying ? (
                   <span className="text-[var(--a-accent-text)]">Buffering… · {currentTrack.subtitle}</span>
                 ) : (

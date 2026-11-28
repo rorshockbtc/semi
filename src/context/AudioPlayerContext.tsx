@@ -45,6 +45,7 @@ interface AudioPlayerContextValue {
   playStreamQueue: (tracks: DockTrack[], album: 'io' | 'persist', startIndex?: number) => void;
   selectTrack: (slugOrIndex: string | number) => void;
   togglePlay: () => void;
+  retryTrack: () => void;
   pauseAudio: () => void;
   nextTrack: () => void;
   prevTrack: () => void;
@@ -138,6 +139,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
   const volumeRef = useRef(volume);
   const isMutedRef = useRef(isMuted);
   const stallTimerRef = useRef<number | null>(null);
+  const retryCountRef = useRef(0);
+  const lastGoodTimeRef = useRef(0);
+  const erroredWhilePlayingRef = useRef(false);
 
   useEffect(() => {
     queueRef.current = queue;
@@ -193,6 +197,9 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
     const onTimeUpdate = () => {
       if (Date.now() - lastSeekAtRef.current < 180) return;
+      if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        lastGoodTimeRef.current = el.currentTime;
+      }
       setCurrentTime(el.currentTime);
     };
 
@@ -281,8 +288,41 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         }
       }
     };
+    const reloadCurrentTrack = (resumeAt: number, forceFresh = true) => {
+      const target = queueRef.current[activeIndexRef.current];
+      if (!target) return;
+      const base = target.mp3Src;
+      const freshUrl = forceFresh
+        ? `${base}${base.includes('?') ? '&' : '?'}_r=${Date.now()}`
+        : base;
+      pendingSeekRef.current = resumeAt > 0.25 ? resumeAt : null;
+      el.preload = 'auto';
+      el.src = freshUrl;
+      el.load();
+      syncMediaSession(target);
+      el.play().catch((err) => {
+        if (err?.name !== 'AbortError') setIsPlaying(false);
+      });
+    };
+
+    const scheduleStallRecovery = () => {
+      clearStallTimer();
+      stallTimerRef.current = window.setTimeout(() => {
+        stallTimerRef.current = null;
+        if (!el.paused && el.readyState < 3 && el.src) {
+          const resumeAt =
+            Number.isFinite(el.currentTime) && el.currentTime > 0
+              ? el.currentTime
+              : lastGoodTimeRef.current;
+          reloadCurrentTrack(resumeAt, true);
+        }
+      }, 4000);
+    };
+
     const onPlaying = () => {
       clearStallTimer();
+      retryCountRef.current = 0;
+      erroredWhilePlayingRef.current = false;
       setIsBuffering(false);
       setAudioError(null);
     };
@@ -293,21 +333,13 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onWaiting = () => {
       if (!el.paused) {
         setIsBuffering(true);
+        scheduleStallRecovery();
       }
     };
     const onStalled = () => {
       if (el.paused) return;
       setIsBuffering(true);
-      clearStallTimer();
-      stallTimerRef.current = window.setTimeout(() => {
-        stallTimerRef.current = null;
-        if (!el.paused && el.readyState < 3 && el.src) {
-          const resumeAt = Number.isFinite(el.currentTime) ? el.currentTime : 0;
-          pendingSeekRef.current = resumeAt > 0.25 ? resumeAt : null;
-          el.load();
-          el.play().catch(() => {});
-        }
-      }, 4500);
+      scheduleStallRecovery();
     };
     const onPause = () => {
       clearStallTimer();
@@ -323,9 +355,37 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     };
     const onError = () => {
       clearStallTimer();
+      const resumeAt =
+        Number.isFinite(el.currentTime) && el.currentTime > 0
+          ? el.currentTime
+          : lastGoodTimeRef.current;
+
+      if (retryCountRef.current < 3) {
+        retryCountRef.current += 1;
+        setIsBuffering(true);
+        setAudioError(null);
+        const delayMs = 900 * retryCountRef.current;
+        stallTimerRef.current = window.setTimeout(() => {
+          stallTimerRef.current = null;
+          reloadCurrentTrack(resumeAt, true);
+        }, delayMs);
+        return;
+      }
+
+      erroredWhilePlayingRef.current = true;
       setIsBuffering(false);
       setIsPlaying(false);
-      setAudioError('Could not load this track. Check your connection or re-unlock your pass.');
+      setAudioError('Connection interrupted. Tap Retry to resume.');
+    };
+
+    const onOnline = () => {
+      if (erroredWhilePlayingRef.current) {
+        retryCountRef.current = 0;
+        erroredWhilePlayingRef.current = false;
+        setAudioError(null);
+        setIsBuffering(true);
+        reloadCurrentTrack(lastGoodTimeRef.current, true);
+      }
     };
 
     el.addEventListener('timeupdate', onTimeUpdate);
@@ -339,9 +399,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     el.addEventListener('stalled', onStalled);
     el.addEventListener('pause', onPause);
     el.addEventListener('error', onError);
+    window.addEventListener('online', onOnline);
 
     return () => {
       clearStallTimer();
+      window.removeEventListener('online', onOnline);
       el.pause();
       el.removeEventListener('timeupdate', onTimeUpdate);
       el.removeEventListener('loadedmetadata', onDurationUpdate);
@@ -578,10 +640,47 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     [startFromQueue, syncMediaSession]
   );
 
+  const retryTrack = useCallback(() => {
+    const el = audioRef.current;
+    const q = queueRef.current;
+    const target = q[activeIndexRef.current] ?? q[0];
+    if (!el || !target) return;
+
+    retryCountRef.current = 0;
+    erroredWhilePlayingRef.current = false;
+    setAudioError(null);
+    setHasStarted(true);
+    setIsBuffering(true);
+
+    const resumeAt =
+      Number.isFinite(el.currentTime) && el.currentTime > 0
+        ? el.currentTime
+        : lastGoodTimeRef.current;
+    pendingSeekRef.current = resumeAt > 0.25 ? resumeAt : null;
+
+    const base = target.mp3Src;
+    const freshUrl = `${base}${base.includes('?') ? '&' : '?'}_r=${Date.now()}`;
+    el.preload = 'auto';
+    el.src = freshUrl;
+    el.load();
+    syncMediaSession(target);
+
+    const p = el.play();
+    if (p) {
+      p.catch((err) => {
+        if (err?.name !== 'AbortError') setIsPlaying(false);
+      });
+    }
+  }, [syncMediaSession]);
+
   const togglePlay = useCallback(() => {
     const el = audioRef.current;
     setHasStarted(true);
     if (!el) return;
+    if (el.error || erroredWhilePlayingRef.current || el.readyState === 0) {
+      retryTrack();
+      return;
+    }
     el.preload = 'auto';
     if (el.paused) {
       const q = queueRef.current;
@@ -595,7 +694,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     } else {
       el.pause();
     }
-  }, [syncMediaSession]);
+  }, [retryTrack, syncMediaSession]);
 
   const pauseAudio = useCallback(() => {
     audioRef.current?.pause();
@@ -748,6 +847,7 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         playStreamQueue,
         selectTrack,
         togglePlay,
+        retryTrack,
         pauseAudio,
         nextTrack,
         prevTrack,
