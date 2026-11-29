@@ -698,6 +698,23 @@ test.describe('Semi (; - ]) Multi-Page Interactive JTBD Suite', () => {
     await expect(dock).toBeVisible();
     await expect(dock).toContainText('Localhost');
 
+    // Start Persist album on /persist/all -> must keep playing across /about, /songs, and /patron
+    await page.goto('/persist/all', { waitUntil: 'load' });
+    await page.getByTestId('persist-all-play-btn').click();
+    await expect(dock).toBeVisible();
+    await expect(dock).toContainText('Redshift');
+    await expect(playToggle).toHaveAttribute('aria-label', /Pause Redshift/);
+
+    await page.locator('header a[href="/about"]').first().click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(dock).toBeVisible();
+    await expect(playToggle).toHaveAttribute('aria-label', /Pause Redshift/);
+
+    await page.locator('header a[href="/patron"]').first().click();
+    await expect(page).toHaveURL(/\/patron$/);
+    await expect(dock).toBeVisible();
+    await expect(playToggle).toHaveAttribute('aria-label', /Pause Redshift/);
+
     expect(errors).toEqual([]);
   });
 
