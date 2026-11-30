@@ -3,110 +3,330 @@
 import React, { useEffect, useRef } from 'react';
 import { useAmbientMotion } from '@/context/AmbientMotionContext';
 
-type FlowerKind = 'poppy' | 'daisy' | 'cosmos';
+type SpecimenKind =
+  | 'california-poppy'
+  | 'chamomile'
+  | 'cosmos'
+  | 'marigold'
+  | 'yarrow'
+  | 'lavender';
 
-interface BotanicalBloom {
+interface UniqueSpecimen {
+  kind: SpecimenKind;
   side: 'left' | 'right';
   xRatio: number;
-  yRatio: number;
+  anchorY: number; // viewport Y ratio when centered
+  revealStart: number; // 0..1 scroll progress where stem begins drawing
+  revealEnd: number; // 0..1 scroll progress where flower reaches full bloom
   size: number;
-  kind: FlowerKind;
+  stemLen: number;
+  curveDir: number;
   phase: number;
-  parallax: number;
-  swaySpeed: number;
-  spinFactor: number;
 }
 
-const BLOOMS: BotanicalBloom[] = [
-  { side: 'left', xRatio: 0.055, yRatio: 0.14, size: 34, kind: 'poppy', phase: 0.2, parallax: 0.26, swaySpeed: 0.55, spinFactor: 0.0007 },
-  { side: 'right', xRatio: 0.945, yRatio: 0.18, size: 30, kind: 'daisy', phase: 1.4, parallax: 0.32, swaySpeed: 0.62, spinFactor: -0.0009 },
-  { side: 'left', xRatio: 0.08, yRatio: 0.36, size: 26, kind: 'cosmos', phase: 2.3, parallax: 0.22, swaySpeed: 0.48, spinFactor: 0.0008 },
-  { side: 'right', xRatio: 0.915, yRatio: 0.42, size: 36, kind: 'poppy', phase: 3.1, parallax: 0.28, swaySpeed: 0.5, spinFactor: -0.0006 },
-  { side: 'left', xRatio: 0.045, yRatio: 0.62, size: 32, kind: 'daisy', phase: 4.0, parallax: 0.34, swaySpeed: 0.65, spinFactor: 0.001 },
-  { side: 'right', xRatio: 0.95, yRatio: 0.68, size: 28, kind: 'cosmos', phase: 5.1, parallax: 0.24, swaySpeed: 0.52, spinFactor: -0.0008 },
-  { side: 'left', xRatio: 0.09, yRatio: 0.86, size: 35, kind: 'poppy', phase: 0.9, parallax: 0.3, swaySpeed: 0.58, spinFactor: 0.0007 },
-  { side: 'right', xRatio: 0.92, yRatio: 0.89, size: 31, kind: 'daisy', phase: 2.7, parallax: 0.25, swaySpeed: 0.6, spinFactor: -0.0009 },
+/**
+ * Six completely unique 1960s/70s pressed-botanical specimens—zero repetition.
+ * Each unfurls gracefully as the reader scrolls down the page.
+ */
+const SPECIMENS: readonly UniqueSpecimen[] = [
+  {
+    kind: 'california-poppy',
+    side: 'left',
+    xRatio: 0.055,
+    anchorY: 0.28,
+    revealStart: 0.0,
+    revealEnd: 0.14,
+    size: 32,
+    stemLen: 115,
+    curveDir: 1,
+    phase: 0.4,
+  },
+  {
+    kind: 'chamomile',
+    side: 'right',
+    xRatio: 0.945,
+    anchorY: 0.34,
+    revealStart: 0.05,
+    revealEnd: 0.26,
+    size: 28,
+    stemLen: 105,
+    curveDir: -1,
+    phase: 1.7,
+  },
+  {
+    kind: 'cosmos',
+    side: 'left',
+    xRatio: 0.06,
+    anchorY: 0.56,
+    revealStart: 0.18,
+    revealEnd: 0.44,
+    size: 30,
+    stemLen: 120,
+    curveDir: 1,
+    phase: 2.9,
+  },
+  {
+    kind: 'marigold',
+    side: 'right',
+    xRatio: 0.94,
+    anchorY: 0.62,
+    revealStart: 0.34,
+    revealEnd: 0.62,
+    size: 29,
+    stemLen: 110,
+    curveDir: -1,
+    phase: 4.1,
+  },
+  {
+    kind: 'yarrow',
+    side: 'left',
+    xRatio: 0.055,
+    anchorY: 0.78,
+    revealStart: 0.52,
+    revealEnd: 0.8,
+    size: 30,
+    stemLen: 115,
+    curveDir: 1,
+    phase: 5.2,
+  },
+  {
+    kind: 'lavender',
+    side: 'right',
+    xRatio: 0.945,
+    anchorY: 0.8,
+    revealStart: 0.68,
+    revealEnd: 0.96,
+    size: 34,
+    stemLen: 125,
+    curveDir: -1,
+    phase: 0.9,
+  },
 ];
 
-function drawPoppy(ctx: CanvasRenderingContext2D, r: number) {
-  // 4 broad silk-cupped California golden poppy petals
-  const colors = ['#EE9B22', '#F2B438', '#E07A1F', '#F4BE4A'];
-  for (let i = 0; i < 4; i++) {
+function easeOutCubic(x: number): number {
+  const c = Math.min(1, Math.max(0, x));
+  return 1 - Math.pow(1 - c, 3);
+}
+
+function drawGrowingStem(
+  ctx: CanvasRenderingContext2D,
+  headX: number,
+  headY: number,
+  len: number,
+  curveDir: number,
+  progress: number
+) {
+  if (progress <= 0.01) return;
+  const startY = headY + len;
+  const cpX = headX + curveDir * 20;
+  const cpY = headY + len * 0.52;
+
+  ctx.save();
+  ctx.beginPath();
+  const steps = 18;
+  const maxStep = Math.max(1, Math.floor(steps * progress));
+  for (let i = 0; i <= maxStep; i++) {
+    const u = i / steps;
+    const inv = 1 - u;
+    const px = inv * inv * headX + 2 * inv * u * cpX + u * u * headX;
+    const py = inv * inv * startY + 2 * inv * u * cpY + u * u * headY;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = '#6A7442';
+  ctx.lineWidth = 1.35;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Single delicate olive leaf emerging mid-stem
+  if (progress > 0.45) {
+    const leafScale = easeOutCubic((progress - 0.45) / 0.55);
+    const lx = headX + curveDir * 9;
+    const ly = headY + len * 0.54;
     ctx.save();
-    ctx.rotate((i * Math.PI) / 2 + 0.25);
+    ctx.translate(lx, ly);
+    ctx.rotate(curveDir * 0.65);
+    ctx.scale(leafScale, leafScale);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-r * 0.72, -r * 0.45, -r * 0.62, -r * 1.15, 0, -r * 1.05);
-    ctx.bezierCurveTo(r * 0.62, -r * 1.15, r * 0.72, -r * 0.45, 0, 0);
-    ctx.fillStyle = colors[i];
-    ctx.globalAlpha *= 0.9;
+    ctx.quadraticCurveTo(curveDir * 10, -8, curveDir * 20, -2);
+    ctx.quadraticCurveTo(curveDir * 10, 5, 0, 0);
+    ctx.fillStyle = 'rgba(106, 116, 66, 0.55)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(119, 50, 25, 0.24)';
-    ctx.lineWidth = 0.9;
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawCaliforniaPoppy(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const spread = 0.25 + 0.75 * bloom;
+  const tones = ['#EE9B22', '#F2B438', '#DE771E', '#F4BE4A'];
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 2 + 0.3);
+    ctx.scale(spread, 0.4 + 0.6 * bloom);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-r * 0.68, -r * 0.42, -r * 0.58, -r * 1.12, 0, -r * 1.02);
+    ctx.bezierCurveTo(r * 0.58, -r * 1.12, r * 0.68, -r * 0.42, 0, 0);
+    ctx.fillStyle = tones[i];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(119, 50, 25, 0.22)';
+    ctx.lineWidth = 0.75;
     ctx.stroke();
     ctx.restore();
   }
-  // Warm mahogany-ochre center
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.17 * bloom, 0, Math.PI * 2);
   ctx.fillStyle = '#773219';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.1, 0, Math.PI * 2);
-  ctx.fillStyle = '#F2B438';
   ctx.fill();
 }
 
-function drawDaisy(ctx: CanvasRenderingContext2D, r: number) {
-  const petals = 12;
+function drawChamomile(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const petals = 13;
   for (let i = 0; i < petals; i++) {
     ctx.save();
     ctx.rotate((i * Math.PI * 2) / petals);
+    ctx.scale(0.35 + 0.65 * bloom, 0.2 + 0.8 * bloom);
     ctx.beginPath();
-    ctx.ellipse(0, -r * 0.62, r * 0.19, r * 0.46, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -r * 0.62, r * 0.16, r * 0.44, 0, 0, Math.PI * 2);
     ctx.fillStyle = '#FAF6EB';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(106, 116, 66, 0.28)';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(106, 116, 66, 0.26)';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
     ctx.restore();
   }
-  // Ochre vintage button center
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.27, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.24 * bloom, 0, Math.PI * 2);
   ctx.fillStyle = '#D99326';
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.17, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.13 * bloom, 0, Math.PI * 2);
   ctx.fillStyle = '#CE6023';
   ctx.fill();
 }
 
-function drawCosmos(ctx: CanvasRenderingContext2D, r: number) {
+function drawCosmos(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
   const petals = 8;
   for (let i = 0; i < petals; i++) {
     ctx.save();
     ctx.rotate((i * Math.PI * 2) / petals);
+    ctx.scale(0.3 + 0.7 * bloom, 0.25 + 0.75 * bloom);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-r * 0.34, -r * 0.42, -r * 0.36, -r * 0.96, 0, -r * 1.02);
-    ctx.bezierCurveTo(r * 0.36, -r * 0.96, r * 0.34, -r * 0.42, 0, 0);
-    ctx.fillStyle = i % 2 === 0 ? '#D2A0AC' : '#E5BAC3';
+    ctx.bezierCurveTo(-r * 0.34, -r * 0.45, -r * 0.36, -r * 0.96, -r * 0.08, -r * 0.98);
+    ctx.lineTo(0, -r * 0.9);
+    ctx.lineTo(r * 0.08, -r * 0.98);
+    ctx.bezierCurveTo(r * 0.36, -r * 0.96, r * 0.34, -r * 0.45, 0, 0);
+    ctx.fillStyle = i % 2 === 0 ? '#D2A0AC' : '#E3B9C2';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(119, 50, 25, 0.2)';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(119, 50, 25, 0.18)';
+    ctx.lineWidth = 0.7;
     ctx.stroke();
     ctx.restore();
   }
   ctx.beginPath();
-  ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+  ctx.arc(0, 0, r * 0.19 * bloom, 0, Math.PI * 2);
   ctx.fillStyle = '#EE9B22';
   ctx.fill();
 }
 
+function drawMarigold(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const rings = [
+    { count: 14, dist: r * 0.56, pr: r * 0.24, color: '#CE6023' },
+    { count: 10, dist: r * 0.34, pr: r * 0.2, color: '#EF9A7D' },
+    { count: 6, dist: r * 0.16, pr: r * 0.15, color: '#EE9B22' },
+  ];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.count; i++) {
+      const a = (i * Math.PI * 2) / ring.count + ring.dist;
+      ctx.beginPath();
+      ctx.arc(
+        Math.cos(a) * ring.dist * bloom,
+        Math.sin(a) * ring.dist * bloom,
+        ring.pr * (0.3 + 0.7 * bloom),
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = ring.color;
+      ctx.fill();
+    }
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.12 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#773219';
+  ctx.fill();
+}
+
+function drawYarrow(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  // Delicate Queen Anne's Lace / wild yarrow umbel cluster
+  const florets = [
+    { x: 0, y: -0.42, s: 0.22, c: '#FAF6EB' },
+    { x: -0.45, y: -0.25, s: 0.2, c: '#F4EFE4' },
+    { x: 0.45, y: -0.25, s: 0.2, c: '#F4EFE4' },
+    { x: -0.24, y: -0.05, s: 0.19, c: '#EF9A7D' },
+    { x: 0.24, y: -0.05, s: 0.19, c: '#FAF6EB' },
+    { x: 0, y: 0.12, s: 0.18, c: '#FAF6EB' },
+  ];
+  for (const fl of florets) {
+    const fx = fl.x * r * bloom;
+    const fy = fl.y * r * bloom;
+    // Fine branching stemlet
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.45);
+    ctx.quadraticCurveTo(fx * 0.4, r * 0.15, fx, fy);
+    ctx.strokeStyle = 'rgba(106, 116, 66, 0.5)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    // Floret rosette
+    for (let p = 0; p < 5; p++) {
+      const a = (p * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.arc(
+        fx + Math.cos(a) * fl.s * r * 0.55 * bloom,
+        fy + Math.sin(a) * fl.s * r * 0.55 * bloom,
+        fl.s * r * 0.42 * bloom,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = fl.c;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(fx, fy, fl.s * r * 0.22 * bloom, 0, Math.PI * 2);
+    ctx.fillStyle = '#D99326';
+    ctx.fill();
+  }
+}
+
+function drawLavender(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  // Slender pressed wild sage / lavender sprig with tiered buds
+  const tiers = 6;
+  for (let i = 0; i < tiers; i++) {
+    const u = i / (tiers - 1);
+    const tierBloom = easeOutCubic((bloom - u * 0.35) / 0.65);
+    if (tierBloom <= 0.02) continue;
+    const y = r * 0.55 - u * r * 1.45;
+    const budSize = r * (0.2 - u * 0.06) * tierBloom;
+    for (const dir of [-1, 1]) {
+      ctx.save();
+      ctx.translate(dir * r * 0.18 * tierBloom, y);
+      ctx.rotate(dir * 0.45);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, budSize * 0.62, budSize * 1.15, 0, 0, Math.PI * 2);
+      ctx.fillStyle = i % 2 === 0 ? '#A07285' : '#D2A0AC';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
 /**
- * Period-accurate 1968–1972 Laurel Canyon vintage floral & groovy ribbon scroll canvas
- * matching Semi & Cubby's Electric album cover palette.
+ * Period-accurate 1968–1972 Laurel Canyon pressed-botanical scroll canvas.
+ * Six unique flowers (zero repetition) that draw their stems and bloom gently on scroll
+ * with extraordinary restraint and grace.
  */
 export default function VintageFloralScrollCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -142,64 +362,82 @@ export default function VintageFloralScrollCanvas() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Undeniably vintage 1970s stacked groovy ribbon waves (Peach -> Burnt Tangerine -> Mahogany)
-      const ribbonPalette = [
-        { color: 'rgba(239, 154, 125, 0.16)', offset: -28, amp: 24, freq: 0.0032 },
-        { color: 'rgba(206, 96, 35, 0.14)', offset: 0, amp: 28, freq: 0.0028 },
-        { color: 'rgba(119, 50, 25, 0.11)', offset: 28, amp: 22, freq: 0.0035 },
+      // 1. Whisper-thin vintage 1970s archival ribbon hairlines (restraint & grace)
+      const ribbons = [
+        { color: 'rgba(239, 154, 125, 0.22)', offset: -14, width: 2.2, freq: 0.0026 },
+        { color: 'rgba(206, 96, 35, 0.16)', offset: 0, width: 1.8, freq: 0.0023 },
+        { color: 'rgba(119, 50, 25, 0.12)', offset: 14, width: 1.4, freq: 0.0029 },
       ];
-
-      const baseRibbonY = height * (0.28 + scrollProgress * 0.44);
-      for (const band of ribbonPalette) {
+      const baseRibbonY = height * (0.22 + scrollProgress * 0.56);
+      for (const band of ribbons) {
         ctx.beginPath();
-        for (let x = -20; x <= width + 20; x += 24) {
+        for (let x = -10; x <= width + 10; x += 28) {
           const wave =
-            Math.sin(x * band.freq + scrollY * 0.0035 + t * 0.45) * band.amp +
-            Math.cos(x * 0.0014 - scrollY * 0.002) * 14;
+            Math.sin(x * band.freq + scrollProgress * 4.2 + t * 0.25) * 18 +
+            Math.cos(x * 0.0012 - scrollProgress * 2.1) * 10;
           const y = baseRibbonY + band.offset + wave;
-          if (x === -20) ctx.moveTo(x, y);
+          if (x === -10) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.strokeStyle = band.color;
-        ctx.lineWidth = 22;
+        ctx.lineWidth = band.width;
         ctx.lineCap = 'round';
         ctx.stroke();
       }
 
-      // 2. Pressed 1960s/70s botanical stems & blooms drifting in scroll parallax
-      const mobileScale = width < 640 ? 0.68 : 1;
-      for (const b of BLOOMS) {
-        const swayX = Math.sin(t * b.swaySpeed + b.phase + scrollY * 0.0025) * 12;
-        const x = b.xRatio * width + swayX;
-        const rawY = b.yRatio * height - scrollY * b.parallax;
-        const wrappedY = (((rawY % (height + 160)) + (height + 160)) % (height + 160)) - 80;
-        const radius = b.size * mobileScale;
-        const rot = scrollY * b.spinFactor + Math.sin(t * 0.5 + b.phase) * 0.16;
+      // 2. Six unique botanical specimens that grow & bloom gracefully as you scroll
+      const mobileScale = width < 640 ? 0.62 : 1;
+      const baseAlpha = width < 640 ? 0.34 : 0.62;
 
-        // Delicate olive stem curving gently below the blossom
-        ctx.save();
-        ctx.globalAlpha = width < 640 ? 0.28 : 0.42;
-        ctx.beginPath();
-        ctx.moveTo(x, wrappedY + radius * 0.4);
-        ctx.quadraticCurveTo(
-          x + (b.side === 'left' ? -18 : 18),
-          wrappedY + radius * 1.9,
-          x + (b.side === 'left' ? -8 : 8),
-          wrappedY + radius * 3.1
-        );
-        ctx.strokeStyle = '#6A7442';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-        ctx.restore();
+      for (const spec of SPECIMENS) {
+        // Compute local progress (0 = dormant bud, 1 = full bloom)
+        const span = Math.max(0.05, spec.revealEnd - spec.revealStart);
+        // First specimen starts gracefully blooming at scroll 0 so the hero greets the visitor
+        const rawProgress =
+          spec.revealStart === 0
+            ? Math.min(1, 0.55 + scrollProgress / span)
+            : (scrollProgress - spec.revealStart) / span;
+        const clamped = Math.min(1, Math.max(0, rawProgress));
+        if (clamped <= 0.01) continue;
 
-        // Blossom with scroll-driven vintage spin
+        const stemProgress = easeOutCubic(Math.min(1, clamped * 1.45));
+        const bloomProgress = easeOutCubic(Math.max(0, (clamped - 0.18) / 0.82));
+
+        const gentleSway = Math.sin(t * 0.45 + spec.phase) * 5;
+        const x = spec.xRatio * width + gentleSway;
+        const y = spec.anchorY * height + (1 - stemProgress) * 18;
+        const r = spec.size * mobileScale;
+
         ctx.save();
-        ctx.translate(x, wrappedY);
-        ctx.rotate(rot);
-        ctx.globalAlpha = width < 640 ? 0.42 : 0.68;
-        if (b.kind === 'poppy') drawPoppy(ctx, radius);
-        else if (b.kind === 'daisy') drawDaisy(ctx, radius);
-        else drawCosmos(ctx, radius);
+        ctx.globalAlpha = baseAlpha * Math.min(1, clamped * 1.6);
+        drawGrowingStem(ctx, x, y, spec.stemLen * mobileScale, spec.curveDir, stemProgress);
+
+        if (bloomProgress > 0.02) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(t * 0.35 + spec.phase) * 0.09 + (1 - bloomProgress) * -0.25);
+          switch (spec.kind) {
+            case 'california-poppy':
+              drawCaliforniaPoppy(ctx, r, bloomProgress);
+              break;
+            case 'chamomile':
+              drawChamomile(ctx, r, bloomProgress);
+              break;
+            case 'cosmos':
+              drawCosmos(ctx, r, bloomProgress);
+              break;
+            case 'marigold':
+              drawMarigold(ctx, r, bloomProgress);
+              break;
+            case 'yarrow':
+              drawYarrow(ctx, r, bloomProgress);
+              break;
+            case 'lavender':
+              drawLavender(ctx, r, bloomProgress);
+              break;
+          }
+          ctx.restore();
+        }
         ctx.restore();
       }
 
@@ -209,9 +447,7 @@ export default function VintageFloralScrollCanvas() {
     };
 
     const onScroll = () => {
-      if (!motionActive) {
-        renderFrame(0);
-      }
+      if (!motionActive) renderFrame(0);
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
