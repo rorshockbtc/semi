@@ -9,15 +9,21 @@ type SpecimenKind =
   | 'cosmos'
   | 'marigold'
   | 'yarrow'
-  | 'lavender';
+  | 'lavender'
+  | 'black-eyed-susan'
+  | 'wild-rose'
+  | 'goldenrod'
+  | 'cornflower'
+  | 'buttercup'
+  | 'zinnia';
 
 interface UniqueSpecimen {
   kind: SpecimenKind;
   side: 'left' | 'right';
   xRatio: number;
-  anchorY: number; // viewport Y ratio when centered
-  revealStart: number; // 0..1 scroll progress where stem begins drawing
-  revealEnd: number; // 0..1 scroll progress where flower reaches full bloom
+  anchorY: number;
+  revealStart: number;
+  revealEnd: number;
   size: number;
   stemLen: number;
   curveDir: number;
@@ -25,82 +31,22 @@ interface UniqueSpecimen {
 }
 
 /**
- * Six completely unique 1960s/70s pressed-botanical specimens—zero repetition.
- * Each unfurls gracefully as the reader scrolls down the page.
+ * Twelve completely unique 1960s/70s pressed-botanical specimens—zero repetition.
+ * Staggered gracefully along both margins so flowers bloom continuously as you scroll.
  */
 const SPECIMENS: readonly UniqueSpecimen[] = [
-  {
-    kind: 'california-poppy',
-    side: 'left',
-    xRatio: 0.055,
-    anchorY: 0.28,
-    revealStart: 0.0,
-    revealEnd: 0.14,
-    size: 32,
-    stemLen: 115,
-    curveDir: 1,
-    phase: 0.4,
-  },
-  {
-    kind: 'chamomile',
-    side: 'right',
-    xRatio: 0.945,
-    anchorY: 0.34,
-    revealStart: 0.05,
-    revealEnd: 0.26,
-    size: 28,
-    stemLen: 105,
-    curveDir: -1,
-    phase: 1.7,
-  },
-  {
-    kind: 'cosmos',
-    side: 'left',
-    xRatio: 0.06,
-    anchorY: 0.56,
-    revealStart: 0.18,
-    revealEnd: 0.44,
-    size: 30,
-    stemLen: 120,
-    curveDir: 1,
-    phase: 2.9,
-  },
-  {
-    kind: 'marigold',
-    side: 'right',
-    xRatio: 0.94,
-    anchorY: 0.62,
-    revealStart: 0.34,
-    revealEnd: 0.62,
-    size: 29,
-    stemLen: 110,
-    curveDir: -1,
-    phase: 4.1,
-  },
-  {
-    kind: 'yarrow',
-    side: 'left',
-    xRatio: 0.055,
-    anchorY: 0.78,
-    revealStart: 0.52,
-    revealEnd: 0.8,
-    size: 30,
-    stemLen: 115,
-    curveDir: 1,
-    phase: 5.2,
-  },
-  {
-    kind: 'lavender',
-    side: 'right',
-    xRatio: 0.945,
-    anchorY: 0.8,
-    revealStart: 0.68,
-    revealEnd: 0.96,
-    size: 34,
-    stemLen: 125,
-    curveDir: -1,
-    phase: 0.9,
-  },
+  { kind: 'california-poppy', side: 'left', xRatio: 0.045, anchorY: 0.22, revealStart: 0.0, revealEnd: 0.12, size: 32, stemLen: 112, curveDir: 1, phase: 0.4 },
+  { kind: 'chamomile', side: 'right', xRatio: 0.95, anchorY: 0.24, revealStart: 0.0, revealEnd: 0.16, size: 28, stemLen: 102, curveDir: -1, phase: 1.7 },
+  { kind: 'wild-rose', side: 'left', xRatio: 0.085, anchorY: 0.4, revealStart: 0.06, revealEnd: 0.24, size: 27, stemLen: 95, curveDir: -1, phase: 2.2 },
+  { kind: 'cornflower', side: 'right', xRatio: 0.91, anchorY: 0.42, revealStart: 0.12, revealEnd: 0.32, size: 25, stemLen: 98, curveDir: 1, phase: 3.1 },
+  { kind: 'cosmos', side: 'left', xRatio: 0.05, anchorY: 0.56, revealStart: 0.2, revealEnd: 0.42, size: 30, stemLen: 118, curveDir: 1, phase: 2.9 },
+  { kind: 'black-eyed-susan', side: 'right', xRatio: 0.945, anchorY: 0.58, revealStart: 0.28, revealEnd: 0.5, size: 29, stemLen: 108, curveDir: -1, phase: 4.5 },
+  { kind: 'buttercup', side: 'left', xRatio: 0.088, anchorY: 0.72, revealStart: 0.38, revealEnd: 0.6, size: 24, stemLen: 88, curveDir: -1, phase: 1.1 },
+  { kind: 'marigold', side: 'right', xRatio: 0.915, anchorY: 0.71, revealStart: 0.46, revealEnd: 0.68, size: 29, stemLen: 106, curveDir: 1, phase: 4.1 },
+  { kind: 'yarrow', side: 'left', xRatio: 0.048, anchorY: 0.84, revealStart: 0.56, revealEnd: 0.78, size: 30, stemLen: 114, curveDir: 1, phase: 5.2 },
+  { kind: 'goldenrod', side: 'right', xRatio: 0.952, anchorY: 0.83, revealStart: 0.64, revealEnd: 0.86, size: 32, stemLen: 120, curveDir: -1, phase: 0.6 },
+  { kind: 'zinnia', side: 'left', xRatio: 0.082, anchorY: 0.9, revealStart: 0.74, revealEnd: 0.94, size: 28, stemLen: 96, curveDir: -1, phase: 3.7 },
+  { kind: 'lavender', side: 'right', xRatio: 0.92, anchorY: 0.9, revealStart: 0.8, revealEnd: 0.98, size: 34, stemLen: 122, curveDir: 1, phase: 0.9 },
 ];
 
 function easeOutCubic(x: number): number {
@@ -118,7 +64,7 @@ function drawGrowingStem(
 ) {
   if (progress <= 0.01) return;
   const startY = headY + len;
-  const cpX = headX + curveDir * 20;
+  const cpX = headX + curveDir * 18;
   const cpY = headY + len * 0.52;
 
   ctx.save();
@@ -134,14 +80,13 @@ function drawGrowingStem(
     else ctx.lineTo(px, py);
   }
   ctx.strokeStyle = '#6A7442';
-  ctx.lineWidth = 1.35;
+  ctx.lineWidth = 1.3;
   ctx.lineCap = 'round';
   ctx.stroke();
 
-  // Single delicate olive leaf emerging mid-stem
   if (progress > 0.45) {
     const leafScale = easeOutCubic((progress - 0.45) / 0.55);
-    const lx = headX + curveDir * 9;
+    const lx = headX + curveDir * 8;
     const ly = headY + len * 0.54;
     ctx.save();
     ctx.translate(lx, ly);
@@ -149,8 +94,8 @@ function drawGrowingStem(
     ctx.scale(leafScale, leafScale);
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.quadraticCurveTo(curveDir * 10, -8, curveDir * 20, -2);
-    ctx.quadraticCurveTo(curveDir * 10, 5, 0, 0);
+    ctx.quadraticCurveTo(curveDir * 9, -7, curveDir * 18, -2);
+    ctx.quadraticCurveTo(curveDir * 9, 5, 0, 0);
     ctx.fillStyle = 'rgba(106, 116, 66, 0.55)';
     ctx.fill();
     ctx.restore();
@@ -260,7 +205,6 @@ function drawMarigold(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
 }
 
 function drawYarrow(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
-  // Delicate Queen Anne's Lace / wild yarrow umbel cluster
   const florets = [
     { x: 0, y: -0.42, s: 0.22, c: '#FAF6EB' },
     { x: -0.45, y: -0.25, s: 0.2, c: '#F4EFE4' },
@@ -272,7 +216,6 @@ function drawYarrow(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
   for (const fl of florets) {
     const fx = fl.x * r * bloom;
     const fy = fl.y * r * bloom;
-    // Fine branching stemlet
     ctx.beginPath();
     ctx.moveTo(0, r * 0.45);
     ctx.quadraticCurveTo(fx * 0.4, r * 0.15, fx, fy);
@@ -280,7 +223,6 @@ function drawYarrow(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
     ctx.lineWidth = 0.85;
     ctx.stroke();
 
-    // Floret rosette
     for (let p = 0; p < 5; p++) {
       const a = (p * Math.PI * 2) / 5;
       ctx.beginPath();
@@ -302,7 +244,6 @@ function drawYarrow(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
 }
 
 function drawLavender(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
-  // Slender pressed wild sage / lavender sprig with tiered buds
   const tiers = 6;
   for (let i = 0; i < tiers; i++) {
     const u = i / (tiers - 1);
@@ -323,9 +264,166 @@ function drawLavender(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
   }
 }
 
+function drawBlackEyedSusan(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const rays = 10;
+  for (let i = 0; i < rays; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / rays);
+    ctx.scale(0.3 + 0.7 * bloom, 0.2 + 0.8 * bloom);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-r * 0.22, -r * 0.58, 0, -r * 1.06);
+    ctx.quadraticCurveTo(r * 0.22, -r * 0.58, 0, 0);
+    ctx.fillStyle = i % 2 === 0 ? '#E8A825' : '#F3BE3A';
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.29 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#4B2112';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(-r * 0.06, -r * 0.06, r * 0.1 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(239, 154, 125, 0.35)';
+  ctx.fill();
+}
+
+function drawWildRose(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const petals = 5;
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / petals - Math.PI / 2);
+    ctx.scale(0.32 + 0.68 * bloom, 0.32 + 0.68 * bloom);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-r * 0.56, -r * 0.35, -r * 0.52, -r * 0.96, -r * 0.1, -r * 0.92);
+    ctx.quadraticCurveTo(0, -r * 0.82, r * 0.1, -r * 0.92);
+    ctx.bezierCurveTo(r * 0.52, -r * 0.96, r * 0.56, -r * 0.35, 0, 0);
+    ctx.fillStyle = i % 2 === 0 ? '#F2B8A2' : '#EF9A7D';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(119, 50, 25, 0.18)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Golden stamen ring
+  for (let s = 0; s < 8; s++) {
+    const a = (s * Math.PI * 2) / 8;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * r * 0.18 * bloom, Math.sin(a) * r * 0.18 * bloom, r * 0.055 * bloom, 0, Math.PI * 2);
+    ctx.fillStyle = '#EE9B22';
+    ctx.fill();
+  }
+}
+
+function drawGoldenrod(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  // Arching feathery spray of tiny golden star florets
+  const branches = 7;
+  for (let i = 0; i < branches; i++) {
+    const u = i / (branches - 1);
+    const b = easeOutCubic((bloom - u * 0.3) / 0.7);
+    if (b <= 0.02) continue;
+    const y = r * 0.6 - u * r * 1.45;
+    const span = r * (0.58 - u * 0.36) * b;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.quadraticCurveTo(dir * span * 0.5, y - 6, dir * span, y - 2);
+      ctx.strokeStyle = 'rgba(106, 116, 66, 0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      for (let d = 1; d <= 3; d++) {
+        const px = dir * (span * d) / 3;
+        const py = y - 2 - (d === 2 ? 3 : 0);
+        ctx.beginPath();
+        ctx.arc(px, py, r * 0.085 * b, 0, Math.PI * 2);
+        ctx.fillStyle = d % 2 === 0 ? '#F2B438' : '#E09A1F';
+        ctx.fill();
+      }
+    }
+  }
+}
+
+function drawCornflower(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  // Vintage 1970s faded-denim blue fringed petals
+  const petals = 11;
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / petals);
+    ctx.scale(0.28 + 0.72 * bloom, 0.25 + 0.75 * bloom);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-r * 0.16, -r * 0.88);
+    ctx.lineTo(-r * 0.06, -r * 0.76);
+    ctx.lineTo(0, -r * 0.96);
+    ctx.lineTo(r * 0.06, -r * 0.76);
+    ctx.lineTo(r * 0.16, -r * 0.88);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? '#7D8FA3' : '#96A7BA';
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.18 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#4A5568';
+  ctx.fill();
+}
+
+function drawButtercup(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const petals = 5;
+  for (let i = 0; i < petals; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / petals);
+    ctx.scale(0.35 + 0.65 * bloom, 0.35 + 0.65 * bloom);
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.52, r * 0.38, 0, Math.PI * 2);
+    ctx.fillStyle = '#F6C84C';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(206, 96, 35, 0.22)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.16 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#C87D18';
+  ctx.fill();
+}
+
+function drawZinnia(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  // Layered vintage terracotta & peach sunburst zinnia
+  const outer = 12;
+  for (let i = 0; i < outer; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / outer);
+    ctx.scale(0.3 + 0.7 * bloom, 0.25 + 0.75 * bloom);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.62, r * 0.18, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#B84B24';
+    ctx.fill();
+    ctx.restore();
+  }
+  const inner = 12;
+  for (let i = 0; i < inner; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / inner + Math.PI / inner);
+    ctx.scale(0.25 + 0.75 * bloom, 0.25 + 0.75 * bloom);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.4, r * 0.14, r * 0.26, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#EF9A7D';
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.16 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#EE9B22';
+  ctx.fill();
+}
+
 /**
  * Period-accurate 1968–1972 Laurel Canyon pressed-botanical scroll canvas.
- * Six unique flowers (zero repetition) that draw their stems and bloom gently on scroll
+ * Twelve unique flowers (zero repetition) that draw their stems and bloom gently on scroll
  * with extraordinary restraint and grace.
  */
 export default function VintageFloralScrollCanvas() {
@@ -362,11 +460,11 @@ export default function VintageFloralScrollCanvas() {
 
       ctx.clearRect(0, 0, width, height);
 
-      // 1. Whisper-thin vintage 1970s archival ribbon hairlines (restraint & grace)
+      // 1. Whisper-thin vintage 1970s archival ribbon hairlines
       const ribbons = [
-        { color: 'rgba(239, 154, 125, 0.22)', offset: -14, width: 2.2, freq: 0.0026 },
-        { color: 'rgba(206, 96, 35, 0.16)', offset: 0, width: 1.8, freq: 0.0023 },
-        { color: 'rgba(119, 50, 25, 0.12)', offset: 14, width: 1.4, freq: 0.0029 },
+        { color: 'rgba(239, 154, 125, 0.2)', offset: -14, width: 2.0, freq: 0.0026 },
+        { color: 'rgba(206, 96, 35, 0.15)', offset: 0, width: 1.6, freq: 0.0023 },
+        { color: 'rgba(119, 50, 25, 0.11)', offset: 14, width: 1.3, freq: 0.0029 },
       ];
       const baseRibbonY = height * (0.22 + scrollProgress * 0.56);
       for (const band of ribbons) {
@@ -385,27 +483,25 @@ export default function VintageFloralScrollCanvas() {
         ctx.stroke();
       }
 
-      // 2. Six unique botanical specimens that grow & bloom gracefully as you scroll
-      const mobileScale = width < 640 ? 0.62 : 1;
-      const baseAlpha = width < 640 ? 0.34 : 0.62;
+      // 2. Twelve unique botanical specimens blooming gracefully across the scroll
+      const mobileScale = width < 640 ? 0.58 : 1;
+      const baseAlpha = width < 640 ? 0.34 : 0.6;
 
       for (const spec of SPECIMENS) {
-        // Compute local progress (0 = dormant bud, 1 = full bloom)
         const span = Math.max(0.05, spec.revealEnd - spec.revealStart);
-        // First specimen starts gracefully blooming at scroll 0 so the hero greets the visitor
         const rawProgress =
           spec.revealStart === 0
-            ? Math.min(1, 0.55 + scrollProgress / span)
+            ? Math.min(1, 0.6 + scrollProgress / span)
             : (scrollProgress - spec.revealStart) / span;
         const clamped = Math.min(1, Math.max(0, rawProgress));
         if (clamped <= 0.01) continue;
 
         const stemProgress = easeOutCubic(Math.min(1, clamped * 1.45));
-        const bloomProgress = easeOutCubic(Math.max(0, (clamped - 0.18) / 0.82));
+        const bloomProgress = easeOutCubic(Math.max(0, (clamped - 0.16) / 0.84));
 
-        const gentleSway = Math.sin(t * 0.45 + spec.phase) * 5;
+        const gentleSway = Math.sin(t * 0.45 + spec.phase) * 4.5;
         const x = spec.xRatio * width + gentleSway;
-        const y = spec.anchorY * height + (1 - stemProgress) * 18;
+        const y = spec.anchorY * height + (1 - stemProgress) * 16;
         const r = spec.size * mobileScale;
 
         ctx.save();
@@ -415,7 +511,7 @@ export default function VintageFloralScrollCanvas() {
         if (bloomProgress > 0.02) {
           ctx.save();
           ctx.translate(x, y);
-          ctx.rotate(Math.sin(t * 0.35 + spec.phase) * 0.09 + (1 - bloomProgress) * -0.25);
+          ctx.rotate(Math.sin(t * 0.35 + spec.phase) * 0.08 + (1 - bloomProgress) * -0.22);
           switch (spec.kind) {
             case 'california-poppy':
               drawCaliforniaPoppy(ctx, r, bloomProgress);
@@ -434,6 +530,24 @@ export default function VintageFloralScrollCanvas() {
               break;
             case 'lavender':
               drawLavender(ctx, r, bloomProgress);
+              break;
+            case 'black-eyed-susan':
+              drawBlackEyedSusan(ctx, r, bloomProgress);
+              break;
+            case 'wild-rose':
+              drawWildRose(ctx, r, bloomProgress);
+              break;
+            case 'goldenrod':
+              drawGoldenrod(ctx, r, bloomProgress);
+              break;
+            case 'cornflower':
+              drawCornflower(ctx, r, bloomProgress);
+              break;
+            case 'buttercup':
+              drawButtercup(ctx, r, bloomProgress);
+              break;
+            case 'zinnia':
+              drawZinnia(ctx, r, bloomProgress);
               break;
           }
           ctx.restore();
