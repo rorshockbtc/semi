@@ -20,7 +20,7 @@ export interface DockTrack {
   duration: string;
   mp3Src: string;
   href: string;
-  album: 'I/O' | 'Persist';
+  album: 'I/O' | 'Persist' | 'Electric';
   artworkSrc: string;
   downloadName?: string;
 }

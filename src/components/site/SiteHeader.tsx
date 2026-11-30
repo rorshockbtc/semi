@@ -11,6 +11,7 @@ import { type LyricsLang, useLyricsTranslation } from '@/components/songs/Lyrics
 const ALBUM_ITEMS = [
   { href: '/songs', title: 'I/O', subtitle: 'Album I · 12 songs, videos & chords' },
   { href: '/persist', title: 'Persist', subtitle: 'Album II · Deluxe Early Access', deluxe: true },
+  { href: '/electric', title: 'Electric', subtitle: 'Semi & Cubby · 1970s Homage EP', deluxe: true },
 ];
 
 const NAV_ITEMS = [
@@ -263,6 +264,7 @@ export default function SiteHeader() {
               { href: '/', label: 'Home', match: (p: string) => p === '/' },
               { href: '/songs', label: 'I/O (Album I)', match: (p: string) => p.startsWith('/songs') },
               { href: '/persist', label: 'Persist · Deluxe', match: (p: string) => p.startsWith('/persist') },
+              { href: '/electric', label: 'Electric · Semi & Cubby', match: (p: string) => p.startsWith('/electric') },
               ...NAV_ITEMS,
             ].map((item) => {
               const active = item.match(pathname);

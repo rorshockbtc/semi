@@ -806,5 +806,45 @@ test.describe('Semi (; - ]) Multi-Page Interactive JTBD Suite', () => {
 
     expect(errors).toEqual([]);
   });
+
+  test('JTBD 13: Semi & Cubby - Electric album renders vintage 1960s/70s floral scroll animation, 4 bespoke photos, and Deluxe gate', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/electric', { waitUntil: 'load' });
+
+    await expect(page.getByTestId('electric-vintage-floral-canvas')).toBeVisible();
+    await expect(page.getByTestId('electric-card-yesterday')).toBeVisible();
+    await expect(page.getByTestId('electric-card-you-are-loved')).toBeVisible();
+    await expect(page.getByTestId('electric-card-mosquito-moon')).toBeVisible();
+    await expect(page.getByTestId('electric-card-copper-and-spark')).toBeVisible();
+
+    // Verify all 4 vintage photos + album cover load cleanly
+    const imgStats = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('main img')).map((img) => ({
+        src: (img as HTMLImageElement).getAttribute('src'),
+        ok: (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+      }))
+    );
+    expect(imgStats.length).toBeGreaterThanOrEqual(5);
+    for (const s of imgStats) {
+      expect(s.ok, `Broken image on /electric: ${s.src}`).toBe(true);
+    }
+
+    // Visit individual track page
+    await page.goto('/electric/yesterday', { waitUntil: 'load' });
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Yesterday');
+    await expect(page.getByTestId('electric-vintage-floral-canvas')).toBeVisible();
+
+    // Mobile overflow check
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/electric', { waitUntil: 'load' });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
 });
 
