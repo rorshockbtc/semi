@@ -198,6 +198,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     const onTimeUpdate = () => {
       if (Date.now() - lastSeekAtRef.current < 180) return;
       if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        if (Math.abs(el.currentTime - lastGoodTimeRef.current) >= 0.15) {
+          clearStallTimer();
+          setIsBuffering(false);
+        }
         lastGoodTimeRef.current = el.currentTime;
       }
       setCurrentTime(el.currentTime);
@@ -239,7 +243,13 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
     const onEnded = () => {
       clearStallTimer();
+      retryCountRef.current = 0;
+      lastGoodTimeRef.current = 0;
+      pendingSeekRef.current = null;
+      erroredWhilePlayingRef.current = false;
       setIsBuffering(false);
+      setAudioError(null);
+
       const q = queueRef.current;
       if (playAllRef.current && activeIndexRef.current < q.length - 1) {
         const nextIdx = activeIndexRef.current + 1;
@@ -256,11 +266,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         if (p) {
           p.catch((err) => {
             if (err?.name === 'AbortError') return;
-            const onCanPlay = () => {
-              el.removeEventListener('canplay', onCanPlay);
+            const onReady = () => {
+              el.removeEventListener('canplay', onReady);
               el.play().catch(() => setIsPlaying(false));
             };
-            el.addEventListener('canplay', onCanPlay, { once: true });
+            el.addEventListener('canplay', onReady, { once: true });
           });
         }
         return;
@@ -295,7 +305,11 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       const freshUrl = forceFresh
         ? `${base}${base.includes('?') ? '&' : '?'}_r=${Date.now()}`
         : base;
-      pendingSeekRef.current = resumeAt > 0.25 ? resumeAt : null;
+      const safeResume =
+        Number.isFinite(el.duration) && el.duration > 2
+          ? Math.min(resumeAt, el.duration - 1.5)
+          : resumeAt;
+      pendingSeekRef.current = safeResume > 0.25 ? safeResume : null;
       el.preload = 'auto';
       el.src = freshUrl;
       el.load();
@@ -307,16 +321,20 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
     const scheduleStallRecovery = () => {
       clearStallTimer();
+      const snapshotTime = Number.isFinite(el.currentTime) ? el.currentTime : 0;
       stallTimerRef.current = window.setTimeout(() => {
         stallTimerRef.current = null;
-        if (!el.paused && el.readyState < 3 && el.src) {
-          const resumeAt =
-            Number.isFinite(el.currentTime) && el.currentTime > 0
-              ? el.currentTime
-              : lastGoodTimeRef.current;
-          reloadCurrentTrack(resumeAt, true);
+        // Only reload if playback has truly frozen at the exact same timestamp for 8 full seconds
+        const stillFrozen =
+          !el.paused &&
+          !el.ended &&
+          el.readyState < 3 &&
+          Boolean(el.src) &&
+          Math.abs((el.currentTime || 0) - snapshotTime) < 0.1;
+        if (stillFrozen) {
+          reloadCurrentTrack(snapshotTime, true);
         }
-      }, 4000);
+      }, 8000);
     };
 
     const onPlaying = () => {
@@ -331,15 +349,16 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
       setIsBuffering(false);
     };
     const onWaiting = () => {
-      if (!el.paused) {
+      if (!el.paused && !el.ended) {
         setIsBuffering(true);
         scheduleStallRecovery();
       }
     };
     const onStalled = () => {
-      if (el.paused) return;
-      setIsBuffering(true);
-      scheduleStallRecovery();
+      // Do NOT trigger destructive reloads on 'stalled' — browsers fire it routinely when buffer is full.
+      if (!el.paused && !el.ended && el.readyState < 3) {
+        setIsBuffering(true);
+      }
     };
     const onPause = () => {
       clearStallTimer();
@@ -440,6 +459,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
       if (!sameQueue || idx !== activeIndexRef.current || el.src !== resolvedSrc) {
         pendingSeekRef.current = null;
+        lastGoodTimeRef.current = 0;
+        retryCountRef.current = 0;
+        erroredWhilePlayingRef.current = false;
+        setAudioError(null);
         activeIndexRef.current = idx;
         setActiveIndex(idx);
         setCurrentTime(0);
@@ -487,6 +510,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
         const target = IO_QUEUE[idx];
         el.pause();
         pendingSeekRef.current = null;
+        lastGoodTimeRef.current = 0;
+        retryCountRef.current = 0;
+        erroredWhilePlayingRef.current = false;
+        setAudioError(null);
         el.src = target.mp3Src;
         el.load();
         activeIndexRef.current = idx;
@@ -593,6 +620,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
 
       el.preload = 'auto';
       pendingSeekRef.current = null;
+      lastGoodTimeRef.current = 0;
+      retryCountRef.current = 0;
+      erroredWhilePlayingRef.current = false;
+      setAudioError(null);
       setCurrentTime(0);
       setDuration(parseDurationFallback(track.duration));
       el.src = track.mp3Src;
@@ -652,11 +683,15 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     setHasStarted(true);
     setIsBuffering(true);
 
-    const resumeAt =
+    const rawResume =
       Number.isFinite(el.currentTime) && el.currentTime > 0
         ? el.currentTime
         : lastGoodTimeRef.current;
-    pendingSeekRef.current = resumeAt > 0.25 ? resumeAt : null;
+    const safeResume =
+      Number.isFinite(el.duration) && el.duration > 2
+        ? Math.min(rawResume, el.duration - 1.5)
+        : rawResume;
+    pendingSeekRef.current = safeResume > 0.25 ? safeResume : null;
 
     const base = target.mp3Src;
     const freshUrl = `${base}${base.includes('?') ? '&' : '?'}_r=${Date.now()}`;
@@ -712,6 +747,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     if (!el) return;
     el.preload = 'auto';
     pendingSeekRef.current = null;
+    lastGoodTimeRef.current = 0;
+    retryCountRef.current = 0;
+    erroredWhilePlayingRef.current = false;
+    setAudioError(null);
     setCurrentTime(0);
     setDuration(parseDurationFallback(target.duration));
     el.src = target.mp3Src;
@@ -740,6 +779,10 @@ export function AudioPlayerProvider({ children }: { children: React.ReactNode })
     if (!el) return;
     el.preload = 'auto';
     pendingSeekRef.current = null;
+    lastGoodTimeRef.current = 0;
+    retryCountRef.current = 0;
+    erroredWhilePlayingRef.current = false;
+    setAudioError(null);
     setCurrentTime(0);
     setDuration(parseDurationFallback(target.duration));
     el.src = target.mp3Src;
