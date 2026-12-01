@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Disc3, Pause, Play } from 'lucide-react';
 import { useAudioPlayer, type DockTrack } from '@/context/AudioPlayerContext';
-import { PERSIST_ALBUM_META, PERSIST_AUDIO_MANIFEST, PERSIST_TRACKS } from '@/data/persist-songs';
+import { PERSIST_ALBUM_META, PERSIST_TRACKS } from '@/data/persist-songs';
 import { AUDIO_MASTER_REV } from '@/data/audio-manifest';
 
 export default function PersistAllClient() {
@@ -13,14 +13,13 @@ export default function PersistAllClient() {
 
   const tracks: DockTrack[] = useMemo(() => {
     return PERSIST_TRACKS.map((t) => {
-      const vaultFile = PERSIST_AUDIO_MANIFEST[t.slug]?.vaultFile;
       return {
         number: t.number,
         slug: t.slug,
         title: t.title,
         subtitle: `Persist · ${t.zoneLabel}`,
         duration: t.duration,
-        mp3Src: `/persist-vault/${vaultFile}?v=${AUDIO_MASTER_REV}`,
+        mp3Src: `/api/persist/stream/${t.slug}?v=${AUDIO_MASTER_REV}`,
         href: '/persist/all',
         album: 'Persist',
         artworkSrc: PERSIST_ALBUM_META.coverSrc,
