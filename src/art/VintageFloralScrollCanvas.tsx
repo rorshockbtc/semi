@@ -15,7 +15,13 @@ type SpecimenKind =
   | 'goldenrod'
   | 'cornflower'
   | 'buttercup'
-  | 'zinnia';
+  | 'zinnia'
+  | 'queen-annes-lace'
+  | 'foxglove'
+  | 'nasturtium'
+  | 'sweet-pea'
+  | 'forget-me-not'
+  | 'dahlia';
 
 interface UniqueSpecimen {
   kind: SpecimenKind;
@@ -28,25 +34,33 @@ interface UniqueSpecimen {
   stemLen: number;
   curveDir: number;
   phase: number;
+  depth: number;
 }
 
 /**
- * Twelve completely unique 1960s/70s pressed-botanical specimens—zero repetition.
- * Staggered gracefully along both margins so flowers bloom continuously as you scroll.
+ * Eighteen completely unique 1960s/70s pressed-botanical specimens—zero repetition.
+ * Staggered gracefully along both margins with parallax depth so flowers bloom and
+ * glide with botanical richness as you scroll.
  */
 const SPECIMENS: readonly UniqueSpecimen[] = [
-  { kind: 'california-poppy', side: 'left', xRatio: 0.045, anchorY: 0.22, revealStart: 0.0, revealEnd: 0.12, size: 32, stemLen: 112, curveDir: 1, phase: 0.4 },
-  { kind: 'chamomile', side: 'right', xRatio: 0.95, anchorY: 0.24, revealStart: 0.0, revealEnd: 0.16, size: 28, stemLen: 102, curveDir: -1, phase: 1.7 },
-  { kind: 'wild-rose', side: 'left', xRatio: 0.085, anchorY: 0.4, revealStart: 0.06, revealEnd: 0.24, size: 27, stemLen: 95, curveDir: -1, phase: 2.2 },
-  { kind: 'cornflower', side: 'right', xRatio: 0.91, anchorY: 0.42, revealStart: 0.12, revealEnd: 0.32, size: 25, stemLen: 98, curveDir: 1, phase: 3.1 },
-  { kind: 'cosmos', side: 'left', xRatio: 0.05, anchorY: 0.56, revealStart: 0.2, revealEnd: 0.42, size: 30, stemLen: 118, curveDir: 1, phase: 2.9 },
-  { kind: 'black-eyed-susan', side: 'right', xRatio: 0.945, anchorY: 0.58, revealStart: 0.28, revealEnd: 0.5, size: 29, stemLen: 108, curveDir: -1, phase: 4.5 },
-  { kind: 'buttercup', side: 'left', xRatio: 0.088, anchorY: 0.72, revealStart: 0.38, revealEnd: 0.6, size: 24, stemLen: 88, curveDir: -1, phase: 1.1 },
-  { kind: 'marigold', side: 'right', xRatio: 0.915, anchorY: 0.71, revealStart: 0.46, revealEnd: 0.68, size: 29, stemLen: 106, curveDir: 1, phase: 4.1 },
-  { kind: 'yarrow', side: 'left', xRatio: 0.048, anchorY: 0.84, revealStart: 0.56, revealEnd: 0.78, size: 30, stemLen: 114, curveDir: 1, phase: 5.2 },
-  { kind: 'goldenrod', side: 'right', xRatio: 0.952, anchorY: 0.83, revealStart: 0.64, revealEnd: 0.86, size: 32, stemLen: 120, curveDir: -1, phase: 0.6 },
-  { kind: 'zinnia', side: 'left', xRatio: 0.082, anchorY: 0.9, revealStart: 0.74, revealEnd: 0.94, size: 28, stemLen: 96, curveDir: -1, phase: 3.7 },
-  { kind: 'lavender', side: 'right', xRatio: 0.92, anchorY: 0.9, revealStart: 0.8, revealEnd: 0.98, size: 34, stemLen: 122, curveDir: 1, phase: 0.9 },
+  { kind: 'california-poppy', side: 'left', xRatio: 0.042, anchorY: 0.2, revealStart: 0.0, revealEnd: 0.1, size: 32, stemLen: 112, curveDir: 1, phase: 0.4, depth: 1.15 },
+  { kind: 'chamomile', side: 'right', xRatio: 0.952, anchorY: 0.22, revealStart: 0.0, revealEnd: 0.13, size: 28, stemLen: 102, curveDir: -1, phase: 1.7, depth: 0.85 },
+  { kind: 'forget-me-not', side: 'left', xRatio: 0.088, anchorY: 0.31, revealStart: 0.03, revealEnd: 0.18, size: 23, stemLen: 84, curveDir: -1, phase: 2.8, depth: 0.72 },
+  { kind: 'nasturtium', side: 'right', xRatio: 0.908, anchorY: 0.33, revealStart: 0.07, revealEnd: 0.23, size: 28, stemLen: 92, curveDir: 1, phase: 0.9, depth: 1.25 },
+  { kind: 'wild-rose', side: 'left', xRatio: 0.048, anchorY: 0.42, revealStart: 0.12, revealEnd: 0.28, size: 27, stemLen: 95, curveDir: 1, phase: 2.2, depth: 1.0 },
+  { kind: 'cornflower', side: 'right', xRatio: 0.946, anchorY: 0.44, revealStart: 0.16, revealEnd: 0.33, size: 25, stemLen: 98, curveDir: -1, phase: 3.1, depth: 0.8 },
+  { kind: 'sweet-pea', side: 'left', xRatio: 0.086, anchorY: 0.51, revealStart: 0.22, revealEnd: 0.39, size: 26, stemLen: 104, curveDir: -1, phase: 4.0, depth: 1.2 },
+  { kind: 'queen-annes-lace', side: 'right', xRatio: 0.912, anchorY: 0.53, revealStart: 0.27, revealEnd: 0.45, size: 30, stemLen: 116, curveDir: 1, phase: 1.4, depth: 0.75 },
+  { kind: 'cosmos', side: 'left', xRatio: 0.045, anchorY: 0.6, revealStart: 0.33, revealEnd: 0.51, size: 30, stemLen: 118, curveDir: 1, phase: 2.9, depth: 1.1 },
+  { kind: 'black-eyed-susan', side: 'right', xRatio: 0.948, anchorY: 0.62, revealStart: 0.38, revealEnd: 0.57, size: 29, stemLen: 108, curveDir: -1, phase: 4.5, depth: 1.25 },
+  { kind: 'buttercup', side: 'left', xRatio: 0.088, anchorY: 0.7, revealStart: 0.44, revealEnd: 0.63, size: 24, stemLen: 88, curveDir: -1, phase: 1.1, depth: 0.78 },
+  { kind: 'marigold', side: 'right', xRatio: 0.914, anchorY: 0.71, revealStart: 0.5, revealEnd: 0.69, size: 29, stemLen: 106, curveDir: 1, phase: 4.1, depth: 1.05 },
+  { kind: 'foxglove', side: 'left', xRatio: 0.044, anchorY: 0.79, revealStart: 0.56, revealEnd: 0.76, size: 32, stemLen: 124, curveDir: 1, phase: 5.5, depth: 1.2 },
+  { kind: 'dahlia', side: 'right', xRatio: 0.95, anchorY: 0.8, revealStart: 0.62, revealEnd: 0.82, size: 31, stemLen: 102, curveDir: -1, phase: 2.1, depth: 0.9 },
+  { kind: 'yarrow', side: 'left', xRatio: 0.084, anchorY: 0.86, revealStart: 0.68, revealEnd: 0.87, size: 30, stemLen: 114, curveDir: -1, phase: 5.2, depth: 0.82 },
+  { kind: 'goldenrod', side: 'right', xRatio: 0.916, anchorY: 0.87, revealStart: 0.74, revealEnd: 0.92, size: 32, stemLen: 120, curveDir: 1, phase: 0.6, depth: 1.18 },
+  { kind: 'zinnia', side: 'left', xRatio: 0.05, anchorY: 0.92, revealStart: 0.8, revealEnd: 0.96, size: 28, stemLen: 96, curveDir: 1, phase: 3.7, depth: 1.0 },
+  { kind: 'lavender', side: 'right', xRatio: 0.946, anchorY: 0.92, revealStart: 0.84, revealEnd: 0.99, size: 34, stemLen: 122, curveDir: -1, phase: 0.9, depth: 0.88 },
 ];
 
 function easeOutCubic(x: number): number {
@@ -426,6 +440,157 @@ function drawZinnia(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
  * Twelve unique flowers (zero repetition) that draw their stems and bloom gently on scroll
  * with extraordinary restraint and grace.
  */
+function drawQueenAnnesLace(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const spread = r * 0.95 * bloom;
+  ctx.strokeStyle = 'rgba(106, 116, 66, 0.45)';
+  ctx.lineWidth = 0.8;
+  for (let i = 0; i < 11; i++) {
+    const a = -Math.PI + (i / 10) * Math.PI;
+    const tx = Math.cos(a) * spread * 0.85;
+    const ty = Math.sin(a) * spread * 0.48 - r * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.2);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(tx, ty, r * 0.14 * bloom, 0, Math.PI * 2);
+    ctx.fillStyle = '#FAF6EB';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(182, 168, 146, 0.35)';
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, -r * 0.18, r * 0.08 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#6B2D38';
+  ctx.fill();
+}
+
+function drawFoxglove(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const bells = 6;
+  for (let i = 0; i < bells; i++) {
+    const p = Math.min(1, Math.max(0, bloom * 1.4 - i * 0.12));
+    if (p <= 0.05) continue;
+    const by = -r * 1.1 + i * (r * 0.42);
+    const side = i % 2 === 0 ? 1 : -1;
+    ctx.save();
+    ctx.translate(side * r * 0.14, by);
+    ctx.rotate(side * 0.45);
+    ctx.scale(p, p);
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.12);
+    ctx.quadraticCurveTo(side * r * 0.45, 0, side * r * 0.38, r * 0.24);
+    ctx.quadraticCurveTo(side * r * 0.1, r * 0.26, 0, r * 0.12);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? '#D88296' : '#C96D84';
+    ctx.fill();
+    ctx.fillStyle = '#773219';
+    ctx.beginPath();
+    ctx.arc(side * r * 0.22, r * 0.1, r * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawNasturtium(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const tones = ['#E85D22', '#F07829', '#D94B1A', '#F28F2E', '#E36622'];
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 5 - Math.PI / 2);
+    ctx.scale(0.35 + 0.65 * bloom, 0.4 + 0.6 * bloom);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-r * 0.42, -r * 0.45, -r * 0.46, -r * 0.98, 0, -r * 0.94);
+    ctx.bezierCurveTo(r * 0.46, -r * 0.98, r * 0.42, -r * 0.45, 0, 0);
+    ctx.fillStyle = tones[i];
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.18 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#F6C945';
+  ctx.fill();
+}
+
+function drawSweetPea(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  ctx.save();
+  ctx.scale(bloom, bloom);
+  ctx.beginPath();
+  ctx.ellipse(0, -r * 0.36, r * 0.56, r * 0.44, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#E8A5B8';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.24, r * 0.04, r * 0.32, r * 0.26, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(r * 0.24, r * 0.04, r * 0.32, r * 0.26, 0.4, 0, Math.PI * 2);
+  ctx.fillStyle = '#D97B93';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, r * 0.16, r * 0.16, 0, Math.PI * 2);
+  ctx.fillStyle = '#FAF6EB';
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawForgetMeNot(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI * 2) / 5);
+    ctx.scale(bloom, bloom);
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.46, r * 0.32, 0, Math.PI * 2);
+    ctx.fillStyle = '#7AA8D4';
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.2 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#F2C14E';
+  ctx.fill();
+}
+
+function drawDahlia(ctx: CanvasRenderingContext2D, r: number, bloom: number) {
+  const rings = [
+    { count: 14, len: r * 0.98, w: r * 0.22, color: '#B83B32' },
+    { count: 12, len: r * 0.72, w: r * 0.19, color: '#D4573B' },
+    { count: 8, len: r * 0.45, w: r * 0.15, color: '#EA8C42' },
+  ];
+  for (const ring of rings) {
+    for (let i = 0; i < ring.count; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI * 2) / ring.count + ring.len * 0.03);
+      ctx.scale(bloom, bloom);
+      ctx.beginPath();
+      ctx.ellipse(0, -ring.len * 0.55, ring.w, ring.len * 0.48, 0, 0, Math.PI * 2);
+      ctx.fillStyle = ring.color;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.16 * bloom, 0, Math.PI * 2);
+  ctx.fillStyle = '#F4C95D';
+  ctx.fill();
+}
+
+interface PollenMote {
+  xRatio: number;
+  yRatio: number;
+  r: number;
+  speed: number;
+  phase: number;
+  color: string;
+}
+
+const POLLEN_MOTES: readonly PollenMote[] = [
+  { xRatio: 0.06, yRatio: 0.18, r: 2.2, speed: 0.32, phase: 0.4, color: 'rgba(238, 155, 34, 0.38)' },
+  { xRatio: 0.93, yRatio: 0.27, r: 1.8, speed: 0.28, phase: 1.9, color: 'rgba(206, 96, 35, 0.32)' },
+  { xRatio: 0.08, yRatio: 0.46, r: 2.5, speed: 0.24, phase: 3.1, color: 'rgba(244, 190, 74, 0.35)' },
+  { xRatio: 0.91, yRatio: 0.54, r: 2.0, speed: 0.36, phase: 4.4, color: 'rgba(232, 165, 184, 0.36)' },
+  { xRatio: 0.05, yRatio: 0.72, r: 1.9, speed: 0.3, phase: 2.2, color: 'rgba(238, 155, 34, 0.32)' },
+  { xRatio: 0.94, yRatio: 0.79, r: 2.4, speed: 0.26, phase: 5.0, color: 'rgba(216, 130, 150, 0.34)' },
+  { xRatio: 0.07, yRatio: 0.88, r: 2.1, speed: 0.34, phase: 1.1, color: 'rgba(242, 180, 56, 0.34)' },
+  { xRatio: 0.92, yRatio: 0.12, r: 1.7, speed: 0.29, phase: 3.8, color: 'rgba(206, 96, 35, 0.3)' },
+];
+
 export default function VintageFloralScrollCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { motionActive } = useAmbientMotion();
@@ -439,6 +604,8 @@ export default function VintageFloralScrollCanvas() {
     let rafId = 0;
     let width = 0;
     let height = 0;
+    let lastScrollY = window.scrollY || 0;
+    let scrollVelocity = 0;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -455,10 +622,32 @@ export default function VintageFloralScrollCanvas() {
     const renderFrame = (timeMs: number) => {
       const t = motionActive ? timeMs * 0.001 : 0;
       const scrollY = window.scrollY || 0;
+      const deltaY = scrollY - lastScrollY;
+      lastScrollY = scrollY;
+      scrollVelocity = scrollVelocity * 0.86 + Math.max(-40, Math.min(40, deltaY)) * 0.14;
+
       const docHeight = Math.max(1, document.documentElement.scrollHeight - height);
       const scrollProgress = Math.min(1, Math.max(0, scrollY / docHeight));
 
       ctx.clearRect(0, 0, width, height);
+
+      // 0. Subtle vintage Kodachrome sun-wash shifting with scroll progress
+      const topR = Math.round(238 + (206 - 238) * scrollProgress);
+      const topG = Math.round(180 + (116 - 180) * scrollProgress);
+      const topB = Math.round(92 + (112 - 92) * scrollProgress);
+      const wash = ctx.createRadialGradient(
+        width * (0.18 + scrollProgress * 0.64),
+        height * (0.16 + scrollProgress * 0.35),
+        width * 0.05,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.85
+      );
+      wash.addColorStop(0, `rgba(${topR}, ${topG}, ${topB}, 0.11)`);
+      wash.addColorStop(0.55, 'rgba(239, 154, 125, 0.045)');
+      wash.addColorStop(1, 'rgba(232, 226, 213, 0)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, width, height);
 
       // 1. Whisper-thin vintage 1970s archival ribbon hairlines
       const ribbons = [
@@ -483,9 +672,25 @@ export default function VintageFloralScrollCanvas() {
         ctx.stroke();
       }
 
-      // 2. Twelve unique botanical specimens blooming gracefully across the scroll
+      // 2. Delicate floating pollen & petal motes in the margins
+      if (width >= 640) {
+        for (const mote of POLLEN_MOTES) {
+          const mx = mote.xRatio * width + Math.sin(t * mote.speed + mote.phase) * 14;
+          const my =
+            ((mote.yRatio * height - scrollProgress * 120 * mote.speed + t * 6 * mote.speed) %
+              height +
+              height) %
+            height;
+          ctx.beginPath();
+          ctx.arc(mx, my, mote.r, 0, Math.PI * 2);
+          ctx.fillStyle = mote.color;
+          ctx.fill();
+        }
+      }
+
+      // 3. Eighteen unique botanical specimens blooming with scroll parallax & breeze sway
       const mobileScale = width < 640 ? 0.58 : 1;
-      const baseAlpha = width < 640 ? 0.34 : 0.6;
+      const baseAlpha = width < 640 ? 0.34 : 0.62;
 
       for (const spec of SPECIMENS) {
         const span = Math.max(0.05, spec.revealEnd - spec.revealStart);
@@ -499,19 +704,25 @@ export default function VintageFloralScrollCanvas() {
         const stemProgress = easeOutCubic(Math.min(1, clamped * 1.45));
         const bloomProgress = easeOutCubic(Math.max(0, (clamped - 0.16) / 0.84));
 
-        const gentleSway = Math.sin(t * 0.45 + spec.phase) * 4.5;
+        const parallaxShift = (scrollProgress - 0.5) * (spec.depth - 1) * 90;
+        const velocityTilt = scrollVelocity * 0.004 * spec.depth;
+        const gentleSway = Math.sin(t * 0.45 + spec.phase) * (4.5 * spec.depth);
         const x = spec.xRatio * width + gentleSway;
-        const y = spec.anchorY * height + (1 - stemProgress) * 16;
-        const r = spec.size * mobileScale;
+        const y = spec.anchorY * height + parallaxShift + (1 - stemProgress) * 16;
+        const r = spec.size * mobileScale * (0.9 + spec.depth * 0.1);
 
         ctx.save();
-        ctx.globalAlpha = baseAlpha * Math.min(1, clamped * 1.6);
+        ctx.globalAlpha = baseAlpha * Math.min(1, clamped * 1.6) * (0.78 + spec.depth * 0.18);
         drawGrowingStem(ctx, x, y, spec.stemLen * mobileScale, spec.curveDir, stemProgress);
 
         if (bloomProgress > 0.02) {
           ctx.save();
           ctx.translate(x, y);
-          ctx.rotate(Math.sin(t * 0.35 + spec.phase) * 0.08 + (1 - bloomProgress) * -0.22);
+          ctx.rotate(
+            Math.sin(t * 0.35 + spec.phase) * 0.08 +
+              velocityTilt +
+              (1 - bloomProgress) * -0.22
+          );
           switch (spec.kind) {
             case 'california-poppy':
               drawCaliforniaPoppy(ctx, r, bloomProgress);
@@ -548,6 +759,24 @@ export default function VintageFloralScrollCanvas() {
               break;
             case 'zinnia':
               drawZinnia(ctx, r, bloomProgress);
+              break;
+            case 'queen-annes-lace':
+              drawQueenAnnesLace(ctx, r, bloomProgress);
+              break;
+            case 'foxglove':
+              drawFoxglove(ctx, r, bloomProgress);
+              break;
+            case 'nasturtium':
+              drawNasturtium(ctx, r, bloomProgress);
+              break;
+            case 'sweet-pea':
+              drawSweetPea(ctx, r, bloomProgress);
+              break;
+            case 'forget-me-not':
+              drawForgetMeNot(ctx, r, bloomProgress);
+              break;
+            case 'dahlia':
+              drawDahlia(ctx, r, bloomProgress);
               break;
           }
           ctx.restore();

@@ -55,7 +55,7 @@ export default function ElectricIndexClient() {
 
           <div className="lg:col-span-7 space-y-5">
             <p className="font-code text-[13px] font-semibold uppercase tracking-[0.2em] text-[#CE6023]">
-              Semi &amp; Cubby · I/O Deluxe Exclusive · 4 Songs
+              Semi &amp; Cubby · I/O Deluxe Exclusive · {ELECTRIC_TRACKS.length} Songs
             </p>
             <h1 className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-[var(--a-ink)]">
               Electric
@@ -91,7 +91,7 @@ export default function ElectricIndexClient() {
                   ) : (
                     <>
                       <Disc3 className="h-4 w-4" aria-hidden="true" />
-                      <span>Play All 4 Tracks</span>
+                      <span>Play All {ELECTRIC_TRACKS.length} Tracks</span>
                     </>
                   )}
                 </button>
