@@ -6,6 +6,8 @@ import {
   MAX_AUDIO_RANGE_CHUNK_BYTES,
   parseByteRange,
   readByteRangeBuffer,
+  serveAudioFromR2,
+  type R2BucketLike,
 } from '../../../../lib/audio-stream.ts';
 
 export { parseByteRange, readByteRangeBuffer };
@@ -17,22 +19,25 @@ const VALID_FILENAME_RE = /^(0[1-9]|1[0-2])-semi-[a-z0-9-]+\.mp3$/;
 const CACHE_CONTROL =
   process.env.NODE_ENV === 'development'
     ? 'no-cache, no-transform'
-    : 'public, max-age=3600, stale-while-revalidate=86400, no-transform';
+    : 'public, max-age=86400, stale-while-revalidate=604800, no-transform';
 
 type AssetsBinding = {
   fetch: (req: Request | string) => Promise<Response>;
 };
 
-async function getAssetsBinding(): Promise<AssetsBinding | null> {
+async function getCloudflareBindings(): Promise<{
+  assets: AssetsBinding | null;
+  r2: R2BucketLike | null;
+}> {
   if (typeof navigator === 'undefined' || navigator.userAgent !== 'Cloudflare-Workers') {
-    return null;
+    return { assets: null, r2: null };
   }
   try {
     const ctx = await getCloudflareContext({ async: true });
-    const env = ctx?.env as { ASSETS?: AssetsBinding } | undefined;
-    return env?.ASSETS ?? null;
+    const env = ctx?.env as { ASSETS?: AssetsBinding; semi_audio?: R2BucketLike } | undefined;
+    return { assets: env?.ASSETS ?? null, r2: env?.semi_audio ?? null };
   } catch {
-    return null;
+    return { assets: null, r2: null };
   }
 }
 
@@ -69,7 +74,15 @@ export async function GET(
   }
 
   const rangeHeader = request.headers.get('range');
-  const assets = await getAssetsBinding();
+  const { assets, r2 } = await getCloudflareBindings();
+
+  if (r2) {
+    const r2Res = await serveAudioFromR2(r2, `audio/${filename}`, request, {
+      'Cache-Control': CACHE_CONTROL,
+      Vary: 'Range',
+    });
+    if (r2Res) return r2Res;
+  }
 
   if (assets) {
     const assetUrl = new URL(`/audio/${filename}`, request.url);
@@ -201,7 +214,7 @@ export async function HEAD(
     return new Response(null, { status: 400 });
   }
 
-  const assets = await getAssetsBinding();
+  const { assets } = await getCloudflareBindings();
   if (assets) {
     const assetUrl = new URL(`/audio/${filename}`, request.url);
     const res = await assets.fetch(

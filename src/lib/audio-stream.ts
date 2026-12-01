@@ -102,3 +102,59 @@ export async function readByteRangeBuffer(
 
   return written === targetLength ? out : out.subarray(0, written);
 }
+
+export type R2Range =
+  | { offset: number; length: number }
+  | { suffix: number };
+
+export interface R2ObjectBodyLike {
+  body: ReadableStream<Uint8Array>;
+  size: number;
+  etag?: string;
+  range?: { offset?: number; length?: number; suffix?: number };
+}
+
+export interface R2BucketLike {
+  get: (
+    key: string,
+    options?: { range?: Headers | R2Range }
+  ) => Promise<R2ObjectBodyLike | null>;
+  head?: (key: string) => Promise<{ size: number; etag?: string } | null>;
+}
+
+/**
+ * Serves an MP3 directly from Cloudflare R2 with native byte-range support.
+ * R2 reads only the requested byte range at the storage layer (<1ms Worker CPU),
+ * eliminating the 10ms Free Tier CPU limit failures completely.
+ */
+export async function serveAudioFromR2(
+  bucket: R2BucketLike,
+  key: string,
+  request: Request,
+  extraHeaders: Record<string, string>
+): Promise<Response | null> {
+  const rangeHeader = request.headers.get('range');
+  const obj = await bucket.get(
+    key,
+    rangeHeader ? { range: request.headers } : undefined
+  );
+  if (!obj) return null;
+
+  const headers = new Headers(extraHeaders);
+  headers.set('Content-Type', 'audio/mpeg');
+  headers.set('Accept-Ranges', 'bytes');
+  if (obj.etag) {
+    headers.set('ETag', obj.etag);
+  }
+
+  if (rangeHeader && obj.range && typeof obj.range.offset === 'number' && typeof obj.range.length === 'number') {
+    const start = obj.range.offset;
+    const end = start + obj.range.length - 1;
+    headers.set('Content-Range', `bytes ${start}-${end}/${obj.size}`);
+    headers.set('Content-Length', String(obj.range.length));
+    return new Response(obj.body, { status: 206, headers });
+  }
+
+  headers.set('Content-Length', String(obj.size));
+  return new Response(obj.body, { status: 200, headers });
+}

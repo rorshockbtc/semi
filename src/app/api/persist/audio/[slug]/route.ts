@@ -7,6 +7,8 @@ import {
   MAX_AUDIO_RANGE_CHUNK_BYTES,
   parseByteRange,
   readByteRangeBuffer,
+  serveAudioFromR2,
+  type R2BucketLike,
 } from '@/lib/audio-stream';
 
 export const dynamic = 'force-dynamic';
@@ -15,16 +17,19 @@ type AssetsBinding = {
   fetch: (req: Request | string) => Promise<Response>;
 };
 
-async function getAssetsBinding(): Promise<AssetsBinding | null> {
+async function getCloudflareBindings(): Promise<{
+  assets: AssetsBinding | null;
+  r2: R2BucketLike | null;
+}> {
   if (typeof navigator === 'undefined' || navigator.userAgent !== 'Cloudflare-Workers') {
-    return null;
+    return { assets: null, r2: null };
   }
   try {
     const ctx = await getCloudflareContext({ async: true });
-    const env = ctx?.env as { ASSETS?: AssetsBinding } | undefined;
-    return env?.ASSETS ?? null;
+    const env = ctx?.env as { ASSETS?: AssetsBinding; semi_audio?: R2BucketLike } | undefined;
+    return { assets: env?.ASSETS ?? null, r2: env?.semi_audio ?? null };
   } catch {
-    return null;
+    return { assets: null, r2: null };
   }
 }
 
@@ -68,7 +73,7 @@ export async function GET(
   }
 
   const rangeHeader = request.headers.get('range');
-  const assets = await getAssetsBinding();
+  const { assets, r2 } = await getCloudflareBindings();
 
   const streamHeadersBase = {
     'Content-Type': 'audio/mpeg',
@@ -78,6 +83,11 @@ export async function GET(
     'X-Content-Type-Options': 'nosniff',
     Vary: 'Range, Cookie',
   };
+
+  if (r2) {
+    const r2Res = await serveAudioFromR2(r2, `persist-vault/${entry.vaultFile}`, request, streamHeadersBase);
+    if (r2Res) return r2Res;
+  }
 
   if (assets) {
     const assetUrl = new URL(`/persist-vault/${entry.vaultFile}`, request.url);
