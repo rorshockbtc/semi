@@ -3,7 +3,11 @@ import path from 'node:path';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { PERSIST_AUDIO_MANIFEST } from '@/data/persist-songs';
 import { DELUXE_COOKIE_NAME, verifyPurchaseToken } from '@/lib/album-purchases';
-import { parseByteRange, sliceByteStream } from '../../../audio/[filename]/route';
+import {
+  MAX_AUDIO_RANGE_CHUNK_BYTES,
+  parseByteRange,
+  readByteRangeBuffer,
+} from '@/lib/audio-stream';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,16 +90,18 @@ export async function GET(
     }
 
     if (rangeHeader && res.status === 206 && res.headers.get('content-range')) {
-      return new Response(res.body, {
-        status: 206,
-        headers: {
-          ...streamHeadersBase,
-          'Content-Range': res.headers.get('content-range')!,
-          ...(res.headers.get('content-length')
-            ? { 'Content-Length': res.headers.get('content-length')! }
-            : {}),
-        },
-      });
+      const upstreamLen = Number(res.headers.get('content-length') ?? '0');
+      if (upstreamLen > 0 && upstreamLen <= MAX_AUDIO_RANGE_CHUNK_BYTES) {
+        const buf = new Uint8Array(await res.arrayBuffer());
+        return new Response(buf, {
+          status: 206,
+          headers: {
+            ...streamHeadersBase,
+            'Content-Range': res.headers.get('content-range')!,
+            'Content-Length': String(buf.byteLength),
+          },
+        });
+      }
     }
 
     const totalSize = Number(res.headers.get('content-length') ?? '0') || entry.size;
@@ -109,23 +115,28 @@ export async function GET(
       });
     }
 
-    const parsed = parseByteRange(rangeHeader, totalSize);
+    const parsed = parseByteRange(rangeHeader, totalSize, MAX_AUDIO_RANGE_CHUNK_BYTES);
     if (!parsed || parsed === 'invalid') {
+      await res.body.cancel().catch(() => {});
       return new Response('Requested Range Not Satisfiable', {
         status: 416,
         headers: { 'Content-Range': `bytes */${totalSize}` },
       });
     }
 
-    const sliced = sliceByteStream(res.body, parsed.start, parsed.end);
-    return new Response(sliced, {
-      status: 206,
-      headers: {
-        ...streamHeadersBase,
-        'Content-Range': `bytes ${parsed.start}-${parsed.end}/${totalSize}`,
-        'Content-Length': String(parsed.end - parsed.start + 1),
-      },
-    });
+    const chunk = await readByteRangeBuffer(res.body, parsed.start, parsed.end);
+    const actualEnd = parsed.start + chunk.byteLength - 1;
+    return new Response(
+      chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer,
+      {
+        status: 206,
+        headers: {
+          ...streamHeadersBase,
+          'Content-Range': `bytes ${parsed.start}-${actualEnd}/${totalSize}`,
+          'Content-Length': String(chunk.byteLength),
+        },
+      }
+    );
   }
 
   // Local Node.js dev / test fallback

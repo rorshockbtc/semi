@@ -391,6 +391,17 @@ test('Audio streaming route supports 206 Partial Content byte ranges, 200 OK, an
   const chunk = new Uint8Array(await rangeRes.arrayBuffer());
   assert.equal(chunk.byteLength, 101);
 
+  // GET with open-ended Range: bytes=0- is capped to 1 MiB with exact Content-Length
+  const openRangeReq = new Request(`http://localhost/api/audio/${filename}`, {
+    headers: { Range: 'bytes=0-' },
+  });
+  const openRangeRes = await GET(openRangeReq, { params: Promise.resolve({ filename }) });
+  assert.equal(openRangeRes.status, 206);
+  assert.match(openRangeRes.headers.get('content-range') || '', /^bytes 0-1048575\/\d+$/);
+  assert.equal(openRangeRes.headers.get('content-length'), '1048576');
+  const openChunk = new Uint8Array(await openRangeRes.arrayBuffer());
+  assert.equal(openChunk.byteLength, 1048576);
+
   // GET without Range
   const fullReq = new Request(`http://localhost/api/audio/${filename}`);
   const fullRes = await GET(fullReq, { params: Promise.resolve({ filename }) });

@@ -3,7 +3,11 @@ import path from 'node:path';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { DELUXE_BONUS_MANIFEST } from '../../../../../data/audio-manifest.ts';
 import { DELUXE_COOKIE_NAME, verifyPurchaseToken } from '../../../../../lib/album-purchases.ts';
-import { parseByteRange, sliceByteStream } from '../../../audio/[filename]/route.ts';
+import {
+  MAX_AUDIO_RANGE_CHUNK_BYTES,
+  parseByteRange,
+  readByteRangeBuffer,
+} from '../../../../../lib/audio-stream.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,19 +73,21 @@ export async function GET(
     }
 
     if (rangeHeader && res.status === 206 && res.headers.get('content-range')) {
-      return new Response(res.body, {
-        status: 206,
-        headers: {
-          'Content-Type': 'audio/mpeg',
-          'Accept-Ranges': 'bytes',
-          'Content-Range': res.headers.get('content-range')!,
-          ...(res.headers.get('content-length')
-            ? { 'Content-Length': res.headers.get('content-length')! }
-            : {}),
-          'Cache-Control': 'private, max-age=3600, no-transform',
-          Vary: 'Range, Cookie',
-        },
-      });
+      const upstreamLen = Number(res.headers.get('content-length') ?? '0');
+      if (upstreamLen > 0 && upstreamLen <= MAX_AUDIO_RANGE_CHUNK_BYTES) {
+        const buf = new Uint8Array(await res.arrayBuffer());
+        return new Response(buf, {
+          status: 206,
+          headers: {
+            'Content-Type': 'audio/mpeg',
+            'Accept-Ranges': 'bytes',
+            'Content-Range': res.headers.get('content-range')!,
+            'Content-Length': String(buf.byteLength),
+            'Cache-Control': 'private, max-age=3600, no-transform',
+            Vary: 'Range, Cookie',
+          },
+        });
+      }
     }
 
     const totalSize = Number(res.headers.get('content-length') ?? '0') || entry.size;
@@ -99,7 +105,7 @@ export async function GET(
       });
     }
 
-    const parsed = parseByteRange(rangeHeader, totalSize);
+    const parsed = parseByteRange(rangeHeader, totalSize, MAX_AUDIO_RANGE_CHUNK_BYTES);
     if (parsed === 'invalid') {
       await res.body.cancel().catch(() => {});
       return new Response(null, {
@@ -109,18 +115,22 @@ export async function GET(
     }
 
     const { start, end } = parsed;
-    const chunkSize = end - start + 1;
-    return new Response(sliceByteStream(res.body, start, end), {
-      status: 206,
-      headers: {
-        'Content-Type': 'audio/mpeg',
-        'Content-Length': String(chunkSize),
-        'Content-Range': `bytes ${start}-${end}/${totalSize}`,
-        'Accept-Ranges': 'bytes',
-        'Cache-Control': 'private, max-age=3600, no-transform',
-        Vary: 'Range, Cookie',
-      },
-    });
+    const chunk = await readByteRangeBuffer(res.body, start, end);
+    const actualEnd = start + chunk.byteLength - 1;
+    return new Response(
+      chunk.buffer.slice(chunk.byteOffset, chunk.byteOffset + chunk.byteLength) as ArrayBuffer,
+      {
+        status: 206,
+        headers: {
+          'Content-Type': 'audio/mpeg',
+          'Content-Length': String(chunk.byteLength),
+          'Content-Range': `bytes ${start}-${actualEnd}/${totalSize}`,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'private, max-age=3600, no-transform',
+          Vary: 'Range, Cookie',
+        },
+      }
+    );
   }
 
   // Local dev fallback
