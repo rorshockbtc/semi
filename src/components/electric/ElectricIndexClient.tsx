@@ -14,7 +14,8 @@ const wrap =
 
 export default function ElectricIndexClient() {
   const access = usePersistAccess();
-  const { currentTrack, isPlaying, playStreamQueue, pauseAudio } = useAudioPlayer();
+  const { currentTrack, isPlaying, hasStarted, playStreamQueue, pauseAudio, togglePlay } =
+    useAudioPlayer();
 
   const electricQueue: DockTrack[] = useMemo(() => {
     if (!access.token) return [];
@@ -31,8 +32,8 @@ export default function ElectricIndexClient() {
     }));
   }, [access.token]);
 
-  const playingElectric =
-    isPlaying && electricQueue.some((t) => t.slug === currentTrack.slug);
+  const onElectricQueue = electricQueue.some((t) => t.slug === currentTrack.slug);
+  const playingElectric = isPlaying && onElectricQueue;
 
   return (
     <div className="relative min-h-screen bg-[var(--a-bg)]">
@@ -74,6 +75,8 @@ export default function ElectricIndexClient() {
                   onClick={() => {
                     if (playingElectric) {
                       pauseAudio();
+                    } else if (hasStarted && onElectricQueue) {
+                      togglePlay();
                     } else {
                       playStreamQueue(electricQueue, 'persist', 0);
                     }

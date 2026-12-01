@@ -7,7 +7,8 @@ import { PERSIST_ALBUM_META, PERSIST_AUDIO_MANIFEST, PERSIST_TRACKS } from '@/da
 import { AUDIO_MASTER_REV } from '@/data/audio-manifest';
 
 export default function PersistAllClient() {
-  const { currentTrack, isPlaying, playStreamQueue, pauseAudio } = useAudioPlayer();
+  const { currentTrack, isPlaying, hasStarted, playStreamQueue, pauseAudio, togglePlay } =
+    useAudioPlayer();
   const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
 
   const tracks: DockTrack[] = useMemo(() => {
@@ -27,8 +28,8 @@ export default function PersistAllClient() {
     });
   }, []);
 
-  const isPlayingPersist =
-    isPlaying && tracks.some((t) => t.slug === currentTrack.slug);
+  const onPersistQueue = tracks.some((t) => t.slug === currentTrack.slug);
+  const isPlayingPersist = isPlaying && onPersistQueue;
 
   return (
     <section className="mx-auto max-w-[920px] px-5 sm:px-8 pt-28 pb-32 space-y-8">
@@ -51,6 +52,8 @@ export default function PersistAllClient() {
           onClick={() => {
             if (isPlayingPersist) {
               pauseAudio();
+            } else if (hasStarted && onPersistQueue) {
+              togglePlay();
             } else {
               playStreamQueue(tracks, 'persist', 0);
             }

@@ -16,7 +16,7 @@
  * chains 1 MiB range requests from 0:00 to the exact final millisecond of every track.
  */
 
-export const MAX_AUDIO_RANGE_CHUNK_BYTES = 1024 * 1024; // 1 MiB (~26s @ 320kbps, ~65s @ 128kbps)
+export const MAX_AUDIO_RANGE_CHUNK_BYTES = 2 * 1024 * 1024; // 2 MiB (~52s @ 320kbps, ~130s @ 128kbps)
 
 export function parseByteRange(
   rangeHeader: string,
