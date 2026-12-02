@@ -785,17 +785,43 @@ export default function VintageFloralScrollCanvas() {
       }
 
       if (motionActive) {
-        rafId = window.requestAnimationFrame(renderFrame);
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    // Throttle: full frame rate only while scrolling; ~15fps gentle idle sway; paused when hidden.
+    let lastRenderAt = 0;
+    let lastScrollAt = 0;
+    const tick = (timeMs: number) => {
+      if (document.hidden) {
+        rafId = 0;
+        return;
+      }
+      const scrollingRecently = timeMs - lastScrollAt < 400;
+      const minInterval = scrollingRecently ? 0 : 66;
+      if (timeMs - lastRenderAt >= minInterval) {
+        lastRenderAt = timeMs;
+        renderFrame(timeMs);
+      } else if (motionActive) {
+        rafId = window.requestAnimationFrame(tick);
       }
     };
 
     const onScroll = () => {
+      lastScrollAt = performance.now();
       if (!motionActive) renderFrame(0);
     };
 
+    const onVisibility = () => {
+      if (!document.hidden && motionActive && !rafId) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
     if (motionActive) {
-      rafId = window.requestAnimationFrame(renderFrame);
+      rafId = window.requestAnimationFrame(tick);
     } else {
       renderFrame(0);
     }
@@ -803,6 +829,7 @@ export default function VintageFloralScrollCanvas() {
     return () => {
       window.removeEventListener('resize', resize);
       window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [motionActive]);

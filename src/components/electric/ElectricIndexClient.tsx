@@ -12,6 +12,11 @@ import { ELECTRIC_ALBUM_META, ELECTRIC_TRACKS } from '@/data/electric-songs';
 const wrap =
   'relative z-10 mx-auto max-w-[1280px] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-8 lg:px-12';
 
+const BONUS_COUNT = ELECTRIC_TRACKS.filter((t) => t.number === 'Bonus').length;
+const NUMBERED_COUNT = ELECTRIC_TRACKS.length - BONUS_COUNT;
+const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const NUMBERED_WORD = COUNT_WORDS[NUMBERED_COUNT] ?? String(NUMBERED_COUNT);
+
 export default function ElectricIndexClient() {
   const access = usePersistAccess();
   const { currentTrack, isPlaying, hasStarted, playStreamQueue, pauseAudio, togglePlay } =
@@ -48,6 +53,10 @@ export default function ElectricIndexClient() {
               <img
                 src={ELECTRIC_ALBUM_META.coverSrc}
                 alt="Semi & Cubby — Electric vintage vinyl sleeve cover with stacked retro typography and California poppies"
+                width={1000}
+                height={1000}
+                fetchPriority="high"
+                decoding="async"
                 className="w-full aspect-square object-cover"
               />
             </div>
@@ -55,7 +64,8 @@ export default function ElectricIndexClient() {
 
           <div className="lg:col-span-7 space-y-5">
             <p className="font-code text-[13px] font-semibold uppercase tracking-[0.2em] text-[#CE6023]">
-              Semi &amp; Cubby · I/O Deluxe Exclusive · {ELECTRIC_TRACKS.length} Songs
+              Semi &amp; Cubby · I/O Deluxe Exclusive · {NUMBERED_COUNT} Songs
+              {BONUS_COUNT > 0 ? ' + Bonus' : ''}
             </p>
             <h1 className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-[var(--a-ink)]">
               Electric
@@ -124,7 +134,7 @@ export default function ElectricIndexClient() {
               Side A &amp; Side B · Kodachrome Sessions
             </p>
             <h2 className="mt-2 font-display text-3xl sm:text-4xl font-bold text-[var(--a-ink)]">
-              The Four Songs
+              The {NUMBERED_WORD} Songs{BONUS_COUNT > 0 ? ' & a Bonus Take' : ''}
             </h2>
           </div>
           <p className="text-[14px] text-[var(--a-muted)]">
@@ -141,7 +151,7 @@ export default function ElectricIndexClient() {
               <article
                 key={track.slug}
                 data-testid={`electric-card-${track.slug}`}
-                className="group overflow-hidden rounded-2xl border border-[var(--a-rule)] bg-[var(--a-surface)]/95 backdrop-blur-sm flex flex-col justify-between shadow-sm"
+                className="group overflow-hidden rounded-2xl border border-[var(--a-rule)] bg-[var(--a-surface)] flex flex-col justify-between shadow-sm"
               >
                 <div>
                   <Link href={`/electric/${track.slug}`} className="block overflow-hidden">
@@ -149,7 +159,10 @@ export default function ElectricIndexClient() {
                     <img
                       src={track.photoSrc}
                       alt={track.photoAlt}
+                      width={900}
+                      height={1200}
                       loading="lazy"
+                      decoding="async"
                       className="w-full aspect-[4/5] object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
                     />
                   </Link>
