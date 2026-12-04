@@ -72,13 +72,37 @@ export function triggerOpenDeluxeModal(initialTab: 'buy' | 'updates' = 'buy') {
 
 export function DeluxeAlbumButton({
   className = '',
-  label = 'Buy Deluxe Album · $12.99',
+  label = 'I/O Deluxe Edition · $12.99',
+  unlockedLabel = 'Open Deluxe Vault (15 Tracks)',
   initialTab = 'buy',
 }: {
   className?: string;
   label?: string;
+  unlockedLabel?: string;
   initialTab?: 'buy' | 'updates';
 }) {
+  const [isUnlocked, setIsUnlocked] = useState(false);
+
+  useEffect(() => {
+    const check = () => {
+      try {
+        const hasToken =
+          Boolean(window.localStorage.getItem(STORAGE_TOKEN_KEY)) ||
+          document.cookie.includes('semi_deluxe_token=');
+        setIsUnlocked(hasToken);
+      } catch {
+        setIsUnlocked(false);
+      }
+    };
+    check();
+    window.addEventListener('storage', check);
+    window.addEventListener('semi:deluxe-unlocked', check);
+    return () => {
+      window.removeEventListener('storage', check);
+      window.removeEventListener('semi:deluxe-unlocked', check);
+    };
+  }, []);
+
   return (
     <button
       type="button"
@@ -87,7 +111,7 @@ export function DeluxeAlbumButton({
       className={`inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-full border border-[var(--a-accent-text)]/35 bg-[var(--a-surface)] hover:bg-[var(--a-ink)] text-[var(--a-ink)] hover:text-[#FAF8F5] px-5 py-2.5 text-[14px] font-semibold transition-colors ${className}`}
     >
       <Sparkles className="w-4 h-4 text-[var(--a-accent-text)] shrink-0" aria-hidden="true" />
-      <span>{label}</span>
+      <span>{isUnlocked ? unlockedLabel : label}</span>
     </button>
   );
 }

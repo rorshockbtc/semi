@@ -12,6 +12,7 @@ import AmbientLoopVideo from '@/components/AmbientLoopVideo';
 import { SemiMark } from '@/components/brand/SemiMark';
 import { useAmbientMotion } from '@/context/AmbientMotionContext';
 import { useAudioPlayer } from '@/context/AudioPlayerContext';
+import { DeluxeAlbumButton } from '@/components/songs/DeluxeAlbumModal';
 import { SEMI_TRACKS } from '@/data/semi-songs';
 
 const COUNT_WORDS: Record<number, string> = {
@@ -108,19 +109,17 @@ export default function Hero() {
             </button>
 
             <div className="grid grid-cols-2 gap-2.5 sm:contents">
+              <DeluxeAlbumButton
+                label="I/O Deluxe · $12.99"
+                unlockedLabel="Open Deluxe Vault"
+                className="min-h-[48px] sm:min-h-[56px] !border-[#FFD9C2]/50 !bg-[#14110f]/70 !text-[#FFD9C2] hover:!bg-[#FAF8F5] hover:!text-[var(--a-ink)] backdrop-blur-sm"
+              />
               <Link
                 href="/songs"
                 className="inline-flex min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full border border-white/40 px-3 sm:px-6 text-center text-[14px] sm:text-[16px] font-semibold text-white no-underline backdrop-blur-sm transition-colors hover:bg-white/10"
               >
-                All songs
+                Songs &amp; Lyrics
               </Link>
-              <a
-                href="#notify"
-                data-testid="hero-notify-link"
-                className="inline-flex min-h-[48px] sm:min-h-[56px] items-center justify-center rounded-full border border-white/25 px-3 sm:px-5 text-center text-[14px] sm:text-[15px] font-semibold text-white/90 no-underline backdrop-blur-sm transition-colors hover:border-white/60 hover:text-white"
-              >
-                Get new songs
-              </a>
             </div>
 
             <a
