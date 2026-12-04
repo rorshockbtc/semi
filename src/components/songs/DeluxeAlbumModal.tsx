@@ -345,7 +345,13 @@ function DeluxeModalDialog({
   onClose: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const { currentTrack, isPlaying: globalPlaying, playCustomTrack } = useAudioPlayer();
+  const {
+    currentTrack,
+    isPlaying: globalPlaying,
+    playCustomTrack,
+    playStreamQueue,
+    pauseAudio,
+  } = useAudioPlayer();
 
   const [tab, setTab] = useState<'buy' | 'updates'>(initialTab);
   const [email, setEmail] = useState('');
@@ -357,6 +363,16 @@ function DeluxeModalDialog({
   // Returning-buyer 6-digit flow
   const [codeStep, setCodeStep] = useState<'email' | 'code'>('email');
   const [loginCode, setLoginCode] = useState('');
+
+  // Physical Vinyl / CD interest state
+  const [physicalInterest, setPhysicalInterest] = useState<'idle' | 'saving' | 'saved'>(() => {
+    if (typeof window === 'undefined') return 'idle';
+    try {
+      return window.localStorage.getItem('semi_physical_io_interest') === '1' ? 'saved' : 'idle';
+    } catch {
+      return 'idle';
+    }
+  });
 
   // Deluxe 15-track ZIP download progress
   const [zipStatus, setZipStatus] = useState<'idle' | 'downloading' | 'done' | 'error'>('idle');
@@ -708,6 +724,75 @@ function DeluxeModalDialog({
     });
   };
 
+  const handlePlayAll15Tracks = () => {
+    if (!unlockedToken) return;
+    const fullQueue = [
+      ...SEMI_TRACKS.filter((t) => Boolean(t.mp3Src)).map((t) => ({
+        number: t.number,
+        slug: t.slug,
+        title: t.title,
+        subtitle: t.subtitle,
+        duration: t.duration,
+        mp3Src: `${t.mp3Src}?v=${AUDIO_MASTER_REV}`,
+        href: `/songs/${t.slug}`,
+        album: 'I/O' as const,
+        artworkSrc: '/photos/io-album-cover.jpg',
+        downloadName: t.downloadName,
+      })),
+      ...DELUXE_BONUS_LIST.map((bt) => ({
+        number: bt.number,
+        slug: bt.slug,
+        title: bt.title,
+        subtitle: 'I/O Deluxe Vault · Bonus Track',
+        duration: bt.duration,
+        mp3Src: `/api/album/bonus/${bt.slug}?token=${encodeURIComponent(unlockedToken)}&v=${AUDIO_MASTER_REV}`,
+        href: '/songs#deluxe-edition',
+        album: 'I/O' as const,
+        artworkSrc: '/photos/io-album-cover.jpg',
+      })),
+    ];
+    playStreamQueue(fullQueue, 'io', 0);
+  };
+
+  const handlePhysicalInterest = async () => {
+    if (physicalInterest === 'saving' || physicalInterest === 'saved') return;
+    setPhysicalInterest('saving');
+    try {
+      if (unlockedEmail) {
+        await fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: unlockedEmail,
+            source: 'physical-io-interest',
+          }),
+        });
+      }
+      try {
+        window.localStorage.setItem('semi_physical_io_interest', '1');
+      } catch {
+        // Ignore storage errors
+      }
+      setPhysicalInterest('saved');
+    } catch {
+      setPhysicalInterest('saved');
+    }
+  };
+
+  const deluxeArtPlates = unlockedToken
+    ? [
+        { file: 'io_01.jpg', label: 'Plate I' },
+        { file: 'io_02.jpg', label: 'Plate II' },
+        { file: 'io_03.jpg', label: 'Plate III' },
+        { file: 'io_05.jpg', label: 'Plate IV' },
+        { file: 'io_06.jpg', label: 'Plate V' },
+        { file: 'io_07.jpg', label: 'Plate VI' },
+        { file: 'io_08.jpg', label: 'Plate VII' },
+        { file: 'io_09.jpg', label: 'Plate VIII' },
+        { file: 'io_10.jpg', label: 'Plate IX' },
+      ]
+    : [];
+
   if (typeof document === 'undefined') return null;
 
   return createPortal(
@@ -719,7 +804,7 @@ function DeluxeModalDialog({
       }}
       aria-label="I/O Deluxe Collector's Edition"
       data-testid="deluxe-album-modal"
-      className="fixed inset-0 z-50 m-auto w-[min(94vw,640px)] max-h-[90vh] rounded-2xl border border-[var(--a-rule)] bg-[var(--a-well)] text-[var(--a-ink)] p-0 shadow-2xl backdrop:bg-black/70 overflow-hidden"
+      className="fixed inset-0 z-50 m-auto w-[min(94vw,680px)] max-h-[90vh] rounded-2xl border border-[var(--a-rule)] bg-[var(--a-well)] text-[var(--a-ink)] p-0 shadow-2xl backdrop:bg-black/70 overflow-hidden"
     >
       <div className="flex flex-col max-h-[90vh]">
         {/* Header */}
@@ -755,67 +840,194 @@ function DeluxeModalDialog({
                 <p className="text-[14px] font-semibold text-emerald-800 flex items-center gap-2">
                   <Check className="w-4 h-4 shrink-0" />
                   <span>
-                    Unlocked for {unlockedEmail || 'your account'} · Lifetime updates included
+                    Welcome back, {unlockedEmail || 'friend'} · Your I/O Deluxe Edition is unlocked
                   </span>
                 </p>
                 <p className="text-[14px] leading-relaxed text-[var(--a-muted)]">
-                  The 15-track audio is final, while new booklet art and music videos may be released
-                  asynchronously. Check back anytime with your email to grab only what’s new—and
-                  we’ll email you whenever new art or video drops.
+                  Stream all 15 tracks right here in the player, explore the high-resolution booklet
+                  artwork below, or download the full album anytime.
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={handleDownloadDeluxeZip}
-                disabled={zipStatus === 'downloading'}
-                data-testid="download-deluxe-zip-btn"
-                className="w-full min-h-[52px] inline-flex items-center justify-center gap-2.5 rounded-full bg-[var(--a-accent-fill)] hover:bg-[var(--a-ink)] px-6 text-[15px] font-semibold text-white transition-colors disabled:opacity-70"
-              >
-                {zipStatus === 'downloading' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>
-                      Packing 15-Track Deluxe Album ({zipProgress.current}/{zipProgress.total})…
-                    </span>
-                  </>
-                ) : zipStatus === 'done' ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>15-Track Deluxe ZIP Downloaded</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    <span>Download Full 15-Track Deluxe Album (.ZIP)</span>
-                  </>
-                )}
-              </button>
+              {/* Primary listening action — stream all 15 tracks without needing to download */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (globalPlaying && currentTrack.album === 'I/O') {
+                      pauseAudio();
+                    } else {
+                      handlePlayAll15Tracks();
+                    }
+                  }}
+                  data-testid="play-deluxe-15-btn"
+                  className="min-h-[50px] inline-flex items-center justify-center gap-2.5 rounded-full bg-[var(--a-accent-fill)] hover:bg-[var(--a-ink)] px-5 text-[14px] font-semibold text-white transition-colors"
+                >
+                  {globalPlaying && currentTrack.album === 'I/O' ? (
+                    <>
+                      <Pause className="w-4 h-4" fill="currentColor" />
+                      <span>Pause 15-Track Album</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-4 h-4 translate-x-[1px]" fill="currentColor" />
+                      <span>Listen to All 15 Tracks</span>
+                    </>
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={handleDownloadArtZip}
-                disabled={artZipStatus === 'downloading'}
-                data-testid="download-deluxe-art-zip-btn"
-                className="w-full min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-full border border-[var(--a-rule)] bg-[var(--a-surface)] hover:border-[var(--a-ink)] px-6 text-[14px] font-semibold text-[var(--a-ink)] transition-colors disabled:opacity-70"
-              >
-                {artZipStatus === 'downloading' ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Packing Booklet &amp; Art (.ZIP)…</span>
-                  </>
-                ) : artZipStatus === 'done' ? (
-                  <>
-                    <Check className="w-4 h-4" />
-                    <span>Booklet &amp; Art ZIP Downloaded</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4" />
-                    <span>Already Have the Music? Download Booklet &amp; Art Only (.ZIP)</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadDeluxeZip}
+                  disabled={zipStatus === 'downloading'}
+                  data-testid="download-deluxe-zip-btn"
+                  className="min-h-[50px] inline-flex items-center justify-center gap-2 rounded-full border border-[var(--a-rule)] bg-[var(--a-surface)] hover:border-[var(--a-ink)] px-5 text-[14px] font-semibold text-[var(--a-ink)] transition-colors disabled:opacity-70"
+                >
+                  {zipStatus === 'downloading' ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>
+                        Packing ({zipProgress.current}/{zipProgress.total})…
+                      </span>
+                    </>
+                  ) : zipStatus === 'done' ? (
+                    <>
+                      <Check className="w-4 h-4" />
+                      <span>15-Track ZIP Saved</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4" />
+                      <span>Download 15-Track .ZIP</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              {/* Physical Gatefold & Inline Booklet Art Showcase */}
+              <div className="rounded-2xl border border-[var(--a-rule)] bg-[var(--a-surface)] p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <p className="font-code text-[13px] font-semibold uppercase tracking-[0.16em] text-[var(--a-accent-text)]">
+                      Physical Edition Preview · Archival Gatefold &amp; Booklet
+                    </p>
+                    <h3 className="font-display text-lg sm:text-xl font-bold text-[var(--a-ink)]">
+                      Front, Rear &amp; 9 Collector Art Plates
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDownloadArtZip}
+                    disabled={artZipStatus === 'downloading'}
+                    data-testid="download-deluxe-art-zip-btn"
+                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-full border border-[var(--a-rule)] bg-[var(--a-well)] hover:border-[var(--a-ink)] px-3.5 text-[13px] font-semibold text-[var(--a-ink)] transition-colors disabled:opacity-70"
+                  >
+                    {artZipStatus === 'downloading' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Packing Art…</span>
+                      </>
+                    ) : artZipStatus === 'done' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Art ZIP Saved</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Art Booklet .ZIP</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Gatefold front + back sleeve */}
+                <div className="grid grid-cols-2 gap-3">
+                  <figure className="space-y-1.5">
+                    <div className="overflow-hidden rounded-xl border border-[var(--a-rule)] bg-[var(--a-well)] shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/album/art/io_cover.jpg?token=${encodeURIComponent(unlockedToken)}&v=${AUDIO_MASTER_REV}`}
+                        alt="I/O Deluxe Edition Front Cover"
+                        loading="lazy"
+                        className="w-full aspect-square object-cover"
+                      />
+                    </div>
+                    <figcaption className="font-code text-[13px] text-[var(--a-muted)] text-center">
+                      Front Sleeve
+                    </figcaption>
+                  </figure>
+                  <figure className="space-y-1.5">
+                    <div className="overflow-hidden rounded-xl border border-[var(--a-rule)] bg-[var(--a-well)] shadow-sm">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/album/art/io_cover_rear.jpg?token=${encodeURIComponent(unlockedToken)}&v=${AUDIO_MASTER_REV}`}
+                        alt="I/O Deluxe Edition Rear Tracklist Cover"
+                        loading="lazy"
+                        className="w-full aspect-square object-cover"
+                      />
+                    </div>
+                    <figcaption className="font-code text-[13px] text-[var(--a-muted)] text-center">
+                      Rear Sleeve &amp; Tracklist
+                    </figcaption>
+                  </figure>
+                </div>
+
+                {/* Scrollable inner booklet plates */}
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  {deluxeArtPlates.map((plate) => (
+                    <div
+                      key={plate.file}
+                      className="w-28 sm:w-32 shrink-0 overflow-hidden rounded-lg border border-[var(--a-rule)] bg-[var(--a-well)]"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={`/api/album/art/${plate.file}?token=${encodeURIComponent(unlockedToken)}&v=${AUDIO_MASTER_REV}`}
+                        alt={`I/O Deluxe Booklet ${plate.label}`}
+                        loading="lazy"
+                        className="w-full aspect-square object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Physical Vinyl / CD interest callout */}
+                <div className="rounded-xl border border-[var(--a-rule)] bg-[var(--a-well)] p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <p className="font-display text-[15px] font-bold text-[var(--a-ink)]">
+                      Would you hold a physical Vinyl or CD pressing?
+                    </p>
+                    <p className="text-[13px] text-[var(--a-muted)]">
+                      Let us know if you’d be interested in a limited physical run with the full printed booklet.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handlePhysicalInterest}
+                    disabled={physicalInterest === 'saving' || physicalInterest === 'saved'}
+                    data-testid="physical-interest-btn"
+                    className={`min-h-[44px] shrink-0 inline-flex items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold transition-colors ${
+                      physicalInterest === 'saved'
+                        ? 'bg-emerald-800 text-white'
+                        : 'bg-[var(--a-ink)] hover:bg-[var(--a-accent-fill)] text-[var(--a-surface)] hover:text-white'
+                    }`}
+                  >
+                    {physicalInterest === 'saved' ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>Interest Noted</span>
+                      </>
+                    ) : physicalInterest === 'saving' ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Saving…</span>
+                      </>
+                    ) : (
+                      <span>Yes — I’d Love Vinyl / CD</span>
+                    )}
+                  </button>
+                </div>
+              </div>
 
               {/* Private in-browser playback & single-track download for Bonus Tracks 13–15 */}
               <div className="space-y-2.5">
