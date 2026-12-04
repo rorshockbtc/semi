@@ -31,6 +31,14 @@ export default function SiteFooter() {
               >
                 Talk to Semi on Pipes ↗
               </a>
+              <a
+                href="https://semi-and-cubby.bandcamp.com/album/i-o"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 px-5 text-[15px] font-semibold text-[#F3EFE9] no-underline hover:bg-white/10 transition-colors"
+              >
+                Bandcamp ↗
+              </a>
               <Link
                 href="/songs"
                 className="inline-flex min-h-[48px] items-center justify-center rounded-full border border-white/25 px-5 text-[15px] font-semibold text-[#F3EFE9] no-underline hover:bg-white/10 transition-colors"
@@ -76,6 +84,7 @@ export default function SiteFooter() {
                   </li>
                 ))}
                 {[
+                  { href: 'https://semi-and-cubby.bandcamp.com/album/i-o', l: 'Bandcamp ↗' },
                   { href: 'https://x.com/theorangehabit', l: 'Orange Habit ↗' },
                   { href: 'https://svrnsociety.com', l: 'SVRN Society ↗' },
                   { href: 'https://highdrawgear.com', l: 'High Draw Gear ↗' },
