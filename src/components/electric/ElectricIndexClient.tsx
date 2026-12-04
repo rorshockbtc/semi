@@ -1,12 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Disc3, Lock, Pause, Play } from 'lucide-react';
+import { ArrowRight, Check, Loader2, Mail, Sparkles } from 'lucide-react';
 import VintageFloralScrollCanvas from '@/art/VintageFloralScrollCanvas';
-import PersistAccessGate from '@/components/persist/PersistAccessGate';
-import { usePersistAccess } from '@/components/persist/usePersistAccess';
-import { useAudioPlayer, type DockTrack } from '@/context/AudioPlayerContext';
 import { ELECTRIC_ALBUM_META, ELECTRIC_TRACKS } from '@/data/electric-songs';
 
 const wrap =
@@ -14,31 +11,56 @@ const wrap =
 
 const BONUS_COUNT = ELECTRIC_TRACKS.filter((t) => t.number === 'Bonus').length;
 const NUMBERED_COUNT = ELECTRIC_TRACKS.length - BONUS_COUNT;
-const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const COUNT_WORDS = [
+  'Zero',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+];
 const NUMBERED_WORD = COUNT_WORDS[NUMBERED_COUNT] ?? String(NUMBERED_COUNT);
 
 export default function ElectricIndexClient() {
-  const access = usePersistAccess();
-  const { currentTrack, isPlaying, hasStarted, playStreamQueue, pauseAudio, togglePlay } =
-    useAudioPlayer();
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const electricQueue: DockTrack[] = useMemo(() => {
-    if (!access.token) return [];
-    return ELECTRIC_TRACKS.map((t) => ({
-      number: t.number,
-      slug: t.slug,
-      title: t.title,
-      subtitle: `Semi & Cubby · Electric`,
-      duration: t.duration,
-      mp3Src: `/api/electric/audio/${t.slug}?token=${encodeURIComponent(access.token!)}`,
-      href: `/electric/${t.slug}`,
-      album: 'Electric',
-      artworkSrc: ELECTRIC_ALBUM_META.coverSrc,
-    }));
-  }, [access.token]);
-
-  const onElectricQueue = electricQueue.some((t) => t.slug === currentTrack.slug);
-  const playingElectric = isPlaying && onElectricQueue;
+  const handleRequestAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim().toLowerCase();
+    if (!cleaned || !cleaned.includes('@')) {
+      setErrorMsg('Please enter a valid email address.');
+      return;
+    }
+    setStatus('submitting');
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: cleaned,
+          source: 'electric-early-access',
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error || 'Unable to submit right now.');
+      }
+      setStatus('done');
+    } catch (err) {
+      setStatus('error');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to submit right now.');
+    }
+  };
 
   return (
     <div className="relative min-h-screen bg-[var(--a-bg)]">
@@ -64,8 +86,7 @@ export default function ElectricIndexClient() {
 
           <div className="lg:col-span-7 space-y-5">
             <p className="font-code text-[13px] font-semibold uppercase tracking-[0.2em] text-[#CE6023]">
-              Semi &amp; Cubby · I/O Deluxe Exclusive · {NUMBERED_COUNT} Songs
-              {BONUS_COUNT > 0 ? ' + Bonus' : ''}
+              Semi &amp; Cubby · Visual Preview · In Workshop
             </p>
             <h1 className="font-display text-5xl sm:text-7xl font-bold tracking-tight text-[var(--a-ink)]">
               Electric
@@ -77,56 +98,70 @@ export default function ElectricIndexClient() {
               {ELECTRIC_ALBUM_META.intro}
             </p>
 
-            <div className="pt-2 flex flex-wrap items-center gap-3">
-              {access.unlocked && access.token ? (
-                <button
-                  type="button"
-                  data-testid="electric-play-all-btn"
-                  onClick={() => {
-                    if (playingElectric) {
-                      pauseAudio();
-                    } else if (hasStarted && onElectricQueue) {
-                      togglePlay();
-                    } else {
-                      playStreamQueue(electricQueue, 'persist', 0);
-                    }
-                  }}
-                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#CE6023] hover:bg-[#773219] px-7 text-[15px] font-semibold text-white transition-colors shadow-sm"
+            {/* Request Early Access form for I/O superfans */}
+            <div
+              id="request-access"
+              className="mt-4 rounded-2xl border border-[#773219]/20 bg-[var(--a-surface)] p-5 space-y-3 max-w-[560px]"
+            >
+              <p className="font-code text-[13px] font-semibold uppercase tracking-[0.14em] text-[#CE6023] flex items-center gap-1.5">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>I/O Superfan Early Access</span>
+              </p>
+              <p className="text-[14px] leading-relaxed text-[var(--a-ink)]/85">
+                <em>Electric</em> is still being workshopped in the studio. Explore the visual
+                preview below, and leave your email if you’d like to request early listening access
+                when the mixes are ready.
+              </p>
+
+              {status === 'done' ? (
+                <p
+                  data-testid="electric-access-confirmed"
+                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-800/10 border border-emerald-800/25 px-4 py-3 text-[14px] font-semibold text-emerald-900"
                 >
-                  {playingElectric ? (
-                    <>
-                      <Pause className="h-4 w-4" aria-hidden="true" />
-                      <span>Pause Electric</span>
-                    </>
-                  ) : (
-                    <>
-                      <Disc3 className="h-4 w-4" aria-hidden="true" />
-                      <span>Play All {ELECTRIC_TRACKS.length} Tracks</span>
-                    </>
-                  )}
-                </button>
+                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Request received for {email.trim()} — we’ll reach out when Electric opens.</span>
+                </p>
               ) : (
-                <a
-                  href="#electric-gate"
-                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#773219] hover:bg-[#CE6023] px-7 text-[15px] font-semibold text-[#FAF6EB] transition-colors"
-                >
-                  <Lock className="h-4 w-4" aria-hidden="true" />
-                  <span>Unlock with I/O Deluxe Edition</span>
-                </a>
+                <form onSubmit={handleRequestAccess} className="flex flex-col sm:flex-row gap-2.5">
+                  <label htmlFor="electric-access-email" className="sr-only">
+                    Your email address
+                  </label>
+                  <input
+                    id="electric-access-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="min-h-[48px] flex-1 rounded-full border border-[var(--a-rule)] bg-[var(--a-well)] px-4 text-[15px] text-[var(--a-ink)] placeholder:text-[var(--a-muted)] focus:border-[#CE6023] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={status === 'submitting'}
+                    data-testid="electric-request-access-btn"
+                    className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-full bg-[#CE6023] hover:bg-[#773219] px-6 text-[14px] font-semibold text-white transition-colors disabled:opacity-70 shrink-0"
+                  >
+                    {status === 'submitting' ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Sending…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="h-4 w-4" aria-hidden="true" />
+                        <span>Request Early Access</span>
+                      </>
+                    )}
+                  </button>
+                </form>
               )}
+              {errorMsg && <p className="text-[13px] font-medium text-red-700">{errorMsg}</p>}
             </div>
           </div>
         </div>
       </section>
 
-      {/* DELUXE GATE (if not unlocked yet) */}
-      {!access.checking && !access.unlocked && (
-        <section id="electric-gate" className={`${wrap} pb-14 scroll-mt-24`}>
-          <PersistAccessGate access={access} />
-        </section>
-      )}
-
-      {/* TRACKLIST & 1960s/70s PORTRAIT GALLERY */}
+      {/* TRACKLIST & 1960s/70s PORTRAIT GALLERY (VISUAL PREVIEW ONLY) */}
       <section className={`${wrap} pb-28 space-y-8`}>
         <div className="border-t border-[var(--a-rule)] pt-10 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -138,90 +173,66 @@ export default function ElectricIndexClient() {
             </h2>
           </div>
           <p className="text-[14px] text-[var(--a-muted)]">
-            {access.unlocked
-              ? 'Unlocked via your I/O Deluxe Edition pass · Stream-only'
-              : 'Gated behind I/O Deluxe Edition'}
+            Visual preview · Audio in workshop
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {ELECTRIC_TRACKS.map((track, idx) => {
-            const isThisPlaying = currentTrack.slug === track.slug && isPlaying;
-            return (
-              <article
-                key={track.slug}
-                data-testid={`electric-card-${track.slug}`}
-                className="group overflow-hidden rounded-2xl border border-[var(--a-rule)] bg-[var(--a-surface)] flex flex-col justify-between shadow-sm"
-              >
-                <div>
-                  <Link href={`/electric/${track.slug}`} className="block overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={track.photoSrc}
-                      alt={track.photoAlt}
-                      width={900}
-                      height={1200}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full aspect-[4/5] object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
-                    />
-                  </Link>
-                  <div className="p-6 space-y-2.5">
-                    <p className="font-code text-[13px] font-semibold uppercase tracking-[0.14em] text-[#CE6023]">
-                      {track.moodLabel} · {track.duration}
-                    </p>
-                    <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--a-ink)]">
-                      <Link href={`/electric/${track.slug}`} className="no-underline hover:text-[#CE6023] transition-colors">
-                        {track.number} · {track.title}
-                      </Link>
-                    </h3>
-                    <p className="font-serif italic text-[17px] leading-relaxed text-[var(--a-ink)]/80">
-                      {track.tagline}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="px-6 pb-6 pt-2 flex flex-wrap items-center justify-between gap-3">
-                  {access.unlocked && access.token ? (
-                    <button
-                      type="button"
-                      data-testid={`electric-play-${track.slug}`}
-                      onClick={() => playStreamQueue(electricQueue, 'persist', idx)}
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-[var(--a-ink)] hover:bg-[#CE6023] px-5 text-[14px] font-semibold text-[var(--a-surface)] hover:text-white transition-colors"
+          {ELECTRIC_TRACKS.map((track) => (
+            <article
+              key={track.slug}
+              data-testid={`electric-card-${track.slug}`}
+              className="group overflow-hidden rounded-2xl border border-[var(--a-rule)] bg-[var(--a-surface)] flex flex-col justify-between shadow-sm"
+            >
+              <div>
+                <Link href={`/electric/${track.slug}`} className="block overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={track.photoSrc}
+                    alt={track.photoAlt}
+                    width={900}
+                    height={1200}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full aspect-[4/5] object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                </Link>
+                <div className="p-6 space-y-2.5">
+                  <p className="font-code text-[13px] font-semibold uppercase tracking-[0.14em] text-[#CE6023]">
+                    {track.moodLabel}
+                  </p>
+                  <h3 className="font-display text-2xl sm:text-3xl font-bold text-[var(--a-ink)]">
+                    <Link
+                      href={`/electric/${track.slug}`}
+                      className="no-underline hover:text-[#CE6023] transition-colors"
                     >
-                      {isThisPlaying ? (
-                        <>
-                          <Pause className="h-4 w-4" aria-hidden="true" />
-                          <span>Pause</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 translate-x-0.5" aria-hidden="true" />
-                          <span>Listen</span>
-                        </>
-                      )}
-                    </button>
-                  ) : (
-                    <a
-                      href="#electric-gate"
-                      className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--a-rule)] px-4 text-[13px] font-semibold text-[var(--a-muted)] hover:border-[var(--a-ink)] hover:text-[var(--a-ink)] transition-colors"
-                    >
-                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Deluxe Only</span>
-                    </a>
-                  )}
-
-                  <Link
-                    href={`/electric/${track.slug}`}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#773219] hover:text-[#CE6023] no-underline transition-colors"
-                  >
-                    <span>Open song</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
+                      {track.number} · {track.title}
+                    </Link>
+                  </h3>
+                  <p className="font-serif italic text-[17px] leading-relaxed text-[var(--a-ink)]/80">
+                    {track.tagline}
+                  </p>
                 </div>
-              </article>
-            );
-          })}
+              </div>
+
+              <div className="px-6 pb-6 pt-2 flex flex-wrap items-center justify-between gap-3">
+                <a
+                  href="#request-access"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--a-rule)] px-4 text-[13px] font-semibold text-[var(--a-muted)] hover:border-[#CE6023] hover:text-[#CE6023] transition-colors no-underline"
+                >
+                  <span>Request Early Access</span>
+                </a>
+
+                <Link
+                  href={`/electric/${track.slug}`}
+                  className="min-h-[44px] inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#773219] hover:text-[#CE6023] no-underline transition-colors"
+                >
+                  <span>Read notes</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          ))}
         </div>
       </section>
     </div>

@@ -63,10 +63,11 @@ export async function GET(
 
   const token = extractToken(request);
   const authCheck = await verifyPurchaseToken(token);
-  if (!authCheck.valid) {
+  const isOwner = authCheck.valid && authCheck.email?.toLowerCase() === 'cubby@colonhyphenbracket.pink';
+  if (!isOwner) {
     return new Response(
-      'I/O Deluxe Edition access required to stream Electric tracks',
-      { status: 401 }
+      'Electric is currently in workshopping (visual preview only). Request early access on /electric.',
+      { status: 403 }
     );
   }
 
