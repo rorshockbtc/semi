@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Loader2, Mail, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Loader2, Mail, Pause, Play, Sparkles } from 'lucide-react';
 import VintageFloralScrollCanvas from '@/art/VintageFloralScrollCanvas';
+import { useAudioPlayer } from '@/context/AudioPlayerContext';
 import { ELECTRIC_ALBUM_META, ELECTRIC_TRACKS } from '@/data/electric-songs';
 
 const wrap =
@@ -29,6 +30,7 @@ const COUNT_WORDS = [
 const NUMBERED_WORD = COUNT_WORDS[NUMBERED_COUNT] ?? String(NUMBERED_COUNT);
 
 export default function ElectricIndexClient() {
+  const { currentTrack, isPlaying, playCustomTrack } = useAudioPlayer();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -216,12 +218,36 @@ export default function ElectricIndexClient() {
               </div>
 
               <div className="px-6 pb-6 pt-2 flex flex-wrap items-center justify-between gap-3">
-                <a
-                  href="#request-access"
-                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-full border border-[var(--a-rule)] px-4 text-[13px] font-semibold text-[var(--a-muted)] hover:border-[#CE6023] hover:text-[#CE6023] transition-colors no-underline"
+                <button
+                  type="button"
+                  data-testid={`electric-preview-${track.slug}`}
+                  onClick={() =>
+                    playCustomTrack({
+                      number: track.number,
+                      slug: `preview-electric-${track.slug}`,
+                      title: `${track.title} (25s Preview)`,
+                      subtitle: 'Electric · 25s Workshop Preview',
+                      duration: '00:25',
+                      mp3Src: `/api/preview/electric/${track.slug}`,
+                      href: `/electric/${track.slug}`,
+                      album: 'Electric',
+                      artworkSrc: ELECTRIC_ALBUM_META.coverSrc,
+                    })
+                  }
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-[var(--a-ink)] hover:bg-[#CE6023] px-5 text-[14px] font-semibold text-[var(--a-surface)] hover:text-white transition-colors"
                 >
-                  <span>Request Early Access</span>
-                </a>
+                  {isPlaying && currentTrack.slug === `preview-electric-${track.slug}` ? (
+                    <>
+                      <Pause className="h-4 w-4" aria-hidden="true" />
+                      <span>Pause Preview</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4 translate-x-0.5" aria-hidden="true" />
+                      <span>25s Preview</span>
+                    </>
+                  )}
+                </button>
 
                 <Link
                   href={`/electric/${track.slug}`}

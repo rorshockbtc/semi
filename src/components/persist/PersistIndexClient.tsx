@@ -26,7 +26,8 @@ const wrap =
 export default function PersistIndexClient() {
   const { motionActive } = useAmbientMotion();
   const access = usePersistAccess();
-  const { currentTrack, queueAlbum, isPlaying, playPersistAll, playPersistTrack } = useAudioPlayer();
+  const { currentTrack, queueAlbum, isPlaying, playPersistAll, playPersistTrack, playCustomTrack } =
+    useAudioPlayer();
   const [zone, setZone] = useState<ResonanceZoneId>('slow-country');
 
   const zoneSpec = RESONANCE_ZONES.find((z) => z.id === zone) ?? RESONANCE_ZONES[0];
@@ -393,7 +394,7 @@ export default function PersistIndexClient() {
                     </Link>
 
                     <div className="mt-3 flex flex-wrap items-center gap-3">
-                      {access.unlocked && access.token && (
+                      {access.unlocked && access.token ? (
                         <button
                           type="button"
                           onClick={() => playPersistTrack(t.slug, access.token!)}
@@ -409,6 +410,40 @@ export default function PersistIndexClient() {
                             <Play className="h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" aria-hidden="true" />
                           )}
                           <span>{isThisPlaying ? 'Playing' : 'Play'}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          data-testid={`persist-preview-${t.slug}`}
+                          onClick={() =>
+                            playCustomTrack({
+                              number: t.number,
+                              slug: `preview-persist-${t.slug}`,
+                              title: `${t.title} (25s Preview)`,
+                              subtitle: 'Persist · 25s Preview · Unlock with I/O Deluxe',
+                              duration: '00:25',
+                              mp3Src: `/api/preview/persist/${t.slug}`,
+                              href: `/persist/${t.slug}`,
+                              album: 'Persist',
+                              artworkSrc: PERSIST_ALBUM_META.coverSrc,
+                            })
+                          }
+                          className={`inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-[14px] font-semibold transition-colors ${
+                            isPlaying && currentTrack.slug === `preview-persist-${t.slug}`
+                              ? 'bg-[var(--a-ink)] text-[var(--a-surface)]'
+                              : 'border border-[var(--a-rule)] bg-[var(--a-surface)] text-[var(--a-ink)] hover:border-[var(--a-accent-fill)] hover:text-[var(--a-accent-text)]'
+                          }`}
+                        >
+                          {isPlaying && currentTrack.slug === `preview-persist-${t.slug}` ? (
+                            <Pause className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" aria-hidden="true" />
+                          )}
+                          <span>
+                            {isPlaying && currentTrack.slug === `preview-persist-${t.slug}`
+                              ? 'Pause Preview'
+                              : '25s Preview'}
+                          </span>
                         </button>
                       )}
                       <Link
@@ -433,6 +468,8 @@ export default function PersistIndexClient() {
                 {bonusTracks.map((t) => {
                   const isCurrent = queueAlbum === 'persist' && currentTrack.slug === t.slug;
                   const isThisPlaying = isCurrent && isPlaying;
+                  const isPreviewPlaying =
+                    isPlaying && currentTrack.slug === `preview-persist-${t.slug}`;
                   return (
                     <li key={t.slug} className="flex flex-wrap items-center justify-between gap-4 py-4">
                       <Link href={`/persist/${t.slug}`} className="flex items-baseline gap-3 no-underline">
@@ -442,7 +479,7 @@ export default function PersistIndexClient() {
                         </span>
                       </Link>
                       <div className="flex items-center gap-3">
-                        {access.unlocked && access.token && (
+                        {access.unlocked && access.token ? (
                           <button
                             type="button"
                             onClick={() => playPersistTrack(t.slug, access.token!)}
@@ -458,6 +495,31 @@ export default function PersistIndexClient() {
                               <Play className="h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" aria-hidden="true" />
                             )}
                             <span>{isThisPlaying ? 'Playing' : 'Play'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              playCustomTrack({
+                                number: t.number,
+                                slug: `preview-persist-${t.slug}`,
+                                title: `${t.title} (25s Preview)`,
+                                subtitle: 'Persist · 25s Preview · Unlock with I/O Deluxe',
+                                duration: '00:25',
+                                mp3Src: `/api/preview/persist/${t.slug}`,
+                                href: `/persist/${t.slug}`,
+                                album: 'Persist',
+                                artworkSrc: PERSIST_ALBUM_META.coverSrc,
+                              })
+                            }
+                            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--a-rule)] bg-[var(--a-surface)] px-4 text-[14px] font-semibold text-[var(--a-ink)] hover:border-[var(--a-ink)] transition-colors"
+                          >
+                            {isPreviewPlaying ? (
+                              <Pause className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5 translate-x-[1px]" fill="currentColor" aria-hidden="true" />
+                            )}
+                            <span>{isPreviewPlaying ? 'Pause' : '25s Preview'}</span>
                           </button>
                         )}
                         <Link
