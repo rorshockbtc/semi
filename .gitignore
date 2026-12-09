@@ -72,3 +72,7 @@ tests/screenshots/
 .data/
 test-results/
 playwright-report/
+
+# Private Semi Studio (character canon, reference sheets, shotbooks, raw Flow takes — NEVER public)
+/studio/
+

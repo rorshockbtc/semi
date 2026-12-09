@@ -9,7 +9,9 @@ import { useAudioPlayer } from '@/context/AudioPlayerContext';
 import PersistAccessGate from '@/components/persist/PersistAccessGate';
 import PersistPhysicsScrollBand from '@/components/persist/PersistPhysicsScrollBand';
 import ProperTimeClocks from '@/components/persist/ProperTimeClocks';
+import ResonanceDeckMap from '@/components/persist/ResonanceDeckMap';
 import ResonanceSpineVisualizer from '@/components/persist/ResonanceSpineVisualizer';
+import YouTubePlayer from '@/components/YouTubePlayer';
 import { usePersistAccess } from '@/components/persist/usePersistAccess';
 import PersistUpdatesSignup from '@/components/persist/PersistUpdatesSignup';
 import { PERSIST_CHAPTERS } from '@/data/persist-chapters';
@@ -221,6 +223,40 @@ export default function PersistIndexClient() {
                 </figcaption>
               </m.figure>
             ))}
+          </div>
+
+          {/* PERSIST PROMO TRAILER */}
+          <div className="grid gap-8 border-t border-[var(--a-rule)] pt-10 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-5 space-y-3">
+              <p className="font-code text-[13px] font-semibold uppercase tracking-[0.18em] text-[var(--a-accent-text)]">
+                Official Promo · Aboard Resonance
+              </p>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-[var(--a-ink)]">
+                Watch the <em>Persist</em> trailer.
+              </h3>
+              <p className="text-[16px] leading-relaxed text-[var(--a-ink)]/85">
+                A first glimpse inside the hull—porch-light guitar, curved starlight, and a ship where every deck keeps a different clock.
+              </p>
+            </div>
+            <div className="lg:col-span-7">
+              <div className="overflow-hidden rounded-2xl border border-[var(--a-rule)] bg-[#14110f] shadow-[0_24px_60px_-24px_rgba(17,24,39,0.28)]">
+                <YouTubePlayer
+                  youtubeId="09Tiwi2baTo"
+                  title="Persist — Album Promo"
+                  posterSrc="/photos/persist/persist-album-cover.jpg"
+                  iframeTestId="persist-page-trailer-iframe"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* DECK-BY-DECK SHIP MAP (SPOILER-FREE) */}
+          <div className="border-t border-[var(--a-rule)] pt-10">
+            <ResonanceDeckMap
+              activeZone={zone}
+              onSelectZone={setZone}
+              tracks={mainTracks}
+            />
           </div>
 
           {/* LIVE PROPER-TIME CLOCKS — now earned by the story above */}

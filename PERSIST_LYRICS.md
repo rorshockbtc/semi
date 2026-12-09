@@ -390,7 +390,7 @@ One for the road, three for the tune
 Two for the road, lighting up the heavy load
 Pass it on, pass it on
 Leave the door unlocked and wide
-Step into the Southern sky
+Step into the Southern stride
 
 Leave a note on the table
 The light out in the lab
